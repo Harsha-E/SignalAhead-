@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Signal Ahead! · Interactive WebPulse Deck &amp; Scenarios</title>
+  <meta
+    name="description"
+    content="Interactive card deck and scenario FAQ explaining how Signal Ahead! uses WebPulse to predict network degradation 15s early."
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%230B0D12'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%2314B8A6'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="css/story.css" />
+</head>
+<body>
+  <div class="playbook-shell">
+    <header class="topbar">
+      <div class="brand-pill">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>Signal Ahead! · SNH-WD-04 Playbook</span>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="sfx-toggle-btn" class="pill-btn" aria-pressed="false">SFX: Off</button>
+        <a href="index.html#home" class="pill-btn pill-btn--primary">Open Live App →</a>
+      </div>
+    </header>
+
+    <section class="intro-header">
+      <div>
+        <h1 class="intro-title">How WebPulse works — test it yourself.</h1>
+        <p class="intro-sub">
+          Flip through the 4 interactive cards or search any scenario below to trigger live popups.
+        </p>
+      </div>
+    </section>
+
+    <main class="workspace-grid">
+      <!-- Left: Interactive Card Play Deck -->
+      <section class="deck-panel" aria-label="Interactive WebPulse card deck">
+        <div class="deck-stage">
+          <article id="play-card" class="play-card" aria-live="polite"></article>
+        </div>
+
+        <div class="deck-controls">
+          <button type="button" id="deck-prev-btn" class="pill-btn">← Prev</button>
+          <div id="deck-tabs" class="deck-dots" role="tablist" aria-label="Choose card"></div>
+          <button type="button" id="deck-next-btn" class="pill-btn pill-btn--primary">Next Card →</button>
+        </div>
+      </section>
+
+      <!-- Right: Google-Style Scenario Search & FAQ -->
+      <section class="faq-panel" aria-label="Scenario FAQ explorer">
+        <div class="faq-head">
+          <h2>People also ask (Scenarios)</h2>
+          <span class="tag tag--cobalt">Click to inspect</span>
+        </div>
+
+        <label for="faq-search" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;">Search scenarios</label>
+        <input
+          id="faq-search"
+          class="search-box"
+          type="search"
+          placeholder="Search scenarios (tunnel, P0, blackout, photos, A/B)…"
+        />
+
+        <div id="faq-list" class="faq-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Scenario Popup Modal -->
+  <div id="scenario-popup" class="popup-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="popup-title">
+    <div class="popup-dialog">
+      <div class="popup-header">
+        <div>
+          <span id="popup-tag" class="tag tag--predicted">Scenario Simulation</span>
+          <h3 id="popup-title">Scenario Title</h3>
+        </div>
+        <button type="button" id="popup-close-btn" class="pill-btn">Close</button>
+      </div>
+
+      <div id="popup-body"></div>
+
+      <div class="popup-footer">
+        <button type="button" id="popup-rerun-btn" class="pill-btn">Run Step Again</button>
+        <a id="popup-launch-link" href="index.html#test-network" class="pill-btn pill-btn--primary">
+          Test in Live App →
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/story.js"></script>
+</body>
+</html>

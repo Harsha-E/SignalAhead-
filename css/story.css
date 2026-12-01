@@ -1,0 +1,589 @@
+/* ==========================================================================
+   Signal Ahead! — Interactive Card Deck & Scenario FAQ (story.css)
+   Clean hand-crafted dark obsidian UI (Linear/Google-FAQ inspired), zero SVGs.
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/plus-jakarta-sans-700.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('../assets/fonts/plus-jakarta-sans-800.woff2') format('woff2');
+}
+
+:root {
+  --bg: #0B0D12;
+  --surface: #141822;
+  --surface-elevated: #1B202E;
+  --surface-soft: #10131C;
+  --border: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.20);
+  --text: #F8FAFC;
+  --muted: #94A3B8;
+  --cobalt: #2563EB;
+  --cobalt-soft: rgba(37, 99, 235, 0.16);
+  --teal: #14B8A6;
+  --teal-soft: rgba(20, 184, 166, 0.16);
+  --amber: #FACC15;
+  --amber-soft: rgba(250, 204, 21, 0.16);
+  --coral: #F87171;
+  --coral-soft: rgba(248, 113, 113, 0.16);
+  --terracotta: #E8895A;
+  --font-display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: radial-gradient(circle at 80% 10%, rgba(37, 99, 235, 0.10) 0%, transparent 45%), var(--bg);
+  color: var(--text);
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+/* Shell */
+.playbook-shell {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.25rem 1.5rem 3rem;
+  display: grid;
+  gap: 1.5rem;
+}
+
+/* Top Bar */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 1.1rem;
+  border-radius: 9999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1rem;
+}
+
+.brand-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: var(--teal);
+}
+
+.topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Buttons & Pills */
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.48rem 0.95rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 140ms ease;
+}
+
+.pill-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.pill-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pill-btn--primary {
+  background: var(--cobalt);
+  border-color: var(--cobalt);
+  color: #FFFFFF;
+}
+
+.pill-btn--teal {
+  background: var(--teal-soft);
+  border-color: rgba(20, 184, 166, 0.4);
+  color: var(--teal);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.65rem;
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.tag--healthy { background: var(--teal-soft); color: var(--teal); }
+.tag--predicted { background: var(--amber-soft); color: var(--amber); }
+.tag--degraded { background: var(--coral-soft); color: var(--coral); }
+.tag--cobalt { background: var(--cobalt-soft); color: #93C5FD; }
+
+/* Intro Strip */
+.intro-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.intro-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 3.2vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+.intro-sub {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.96rem;
+  max-width: 56ch;
+}
+
+/* Main Two-Column Interactive Grid */
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* ==========================================================================
+   Left: Interactive Stacked Card Deck
+   ========================================================================== */
+.deck-panel {
+  display: grid;
+  gap: 1rem;
+}
+
+.deck-stage {
+  position: relative;
+  padding-bottom: 18px;
+}
+
+/* Tactile stacked card layers underneath */
+.deck-stage::before,
+.deck-stage::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 8px;
+  height: 36px;
+  border-radius: 24px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  z-index: 0;
+}
+
+.deck-stage::after {
+  left: 28px;
+  right: 28px;
+  bottom: 0;
+  opacity: 0.65;
+}
+
+.play-card {
+  position: relative;
+  z-index: 1;
+  padding: 1.5rem;
+  border-radius: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.7);
+  display: grid;
+  gap: 1.1rem;
+  min-height: 410px;
+  align-content: space-between;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+}
+
+.play-card.is-flipping {
+  transform: translateY(4px) scale(0.99);
+  opacity: 0.85;
+}
+
+.card-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.card-step-num {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.card-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.48rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.card-short-copy {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+/* Interactive Sandbox Box inside Card */
+.card-sandbox {
+  padding: 1rem;
+  border-radius: 16px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  display: grid;
+  gap: 0.85rem;
+}
+
+.sandbox-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.rtt-slider {
+  width: 100%;
+  accent-color: var(--cobalt);
+  cursor: pointer;
+}
+
+.signal-meter-bar {
+  height: 10px;
+  width: 100%;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.signal-meter-fill {
+  height: 100%;
+  width: 12%;
+  border-radius: 9999px;
+  background: var(--teal);
+  transition: width 220ms ease, background-color 220ms ease;
+}
+
+.mini-log {
+  padding: 0.65rem 0.85rem;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: #E2E8F0;
+}
+
+.arch-stack-list {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.arch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.52rem 0.8rem;
+  border-radius: 12px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+
+.arch-row code {
+  font-family: var(--font-mono);
+  color: #93C5FD;
+  font-size: 0.78rem;
+}
+
+/* Deck Navigation Controls */
+.deck-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.deck-dots {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.deck-tab {
+  padding: 0.34rem 0.72rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.deck-tab.is-active {
+  background: var(--cobalt);
+  border-color: var(--cobalt);
+  color: #FFFFFF;
+}
+
+/* ==========================================================================
+   Right: Google-Style Search & Scenario FAQ Accordion
+   ========================================================================== */
+.faq-panel {
+  padding: 1.35rem;
+  border-radius: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: grid;
+  gap: 0.9rem;
+}
+
+.faq-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.faq-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.search-box {
+  width: 100%;
+  padding: 0.62rem 1rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.search-box::placeholder {
+  color: var(--muted);
+}
+
+.faq-list {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.faq-item {
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  overflow: hidden;
+}
+
+.faq-item.is-open {
+  border-color: var(--border-strong);
+  background: var(--surface-elevated);
+}
+
+.faq-question {
+  width: 100%;
+  padding: 0.82rem 1rem;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.faq-chevron {
+  font-family: var(--font-mono);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.faq-answer {
+  padding: 0 1rem 0.9rem;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.faq-answer p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* ==========================================================================
+   Scenario Popup Modal
+   ========================================================================== */
+.popup-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.popup-dialog {
+  width: 100%;
+  max-width: 580px;
+  padding: 1.5rem;
+  border-radius: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 32px 64px -16px rgba(0, 0, 0, 0.85);
+  display: grid;
+  gap: 1rem;
+}
+
+.popup-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.popup-header h3 {
+  margin: 0.25rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+.ab-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.ab-box {
+  padding: 0.85rem;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+}
+
+.ab-box--win {
+  border-color: rgba(20, 184, 166, 0.45);
+  background: rgba(20, 184, 166, 0.08);
+}
+
+.popup-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+/* Responsive */
+@media (max-width: 920px) {
+  .workspace-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .playbook-shell {
+    padding: 0.9rem 0.9rem 2.2rem;
+  }
+
+  .topbar {
+    border-radius: 20px;
+    padding: 0.65rem 0.85rem;
+  }
+
+  .play-card {
+    padding: 1.15rem;
+    min-height: 360px;
+  }
+
+  .ab-compare-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,16 @@
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+node_modules/
+dist/
+.firebase/
+firebase-debug.log
+
+# Pre-existing / unused non-deploy assets (kept locally, excluded from repo)
+assets/image.webp
+assets/isometric01.webp
+assets/tmptm59a6i0.png
+assets/tmpzmk5_rk9.png
+assets/story/
