@@ -77,7 +77,7 @@ export const ROLE_META = Object.freeze({
     id: ROLES.ADMIN,
     label: 'Admin',
     badge: 'Platform Owner',
-    summary: 'Full access across RBAC policy matrix, Firebase identity configuration, audit logs, and WebPulse chaos tests.',
+    summary: 'Full access across RBAC policy matrix, audit logs, and WebPulse chaos tests.',
     capabilities: new Set(Object.values(CAPABILITIES)),
   },
 });

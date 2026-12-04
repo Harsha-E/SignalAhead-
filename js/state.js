@@ -1,7 +1,7 @@
 /**
  * Signal Ahead! — Centralized Global State Store
  * Single source of truth for network signal health, RBAC portal role,
- * Firebase auth snapshot, selection state, counters, and RTT history.
+ * selection state, counters, and RTT history.
  */
 
 import { ROLES, ROLE_LIST } from './rbac.js';
@@ -47,12 +47,7 @@ const initialState = {
   selectedTruckId: 'TRK-04',
   user: {
     role: loadSavedRole(),
-    authMode: 'demo',
-    uid: null,
-    email: null,
     displayName: 'Judge Quick-Explore',
-    firebaseStatus: 'Connecting to signalahead-8498a…',
-    firebaseSdkLoaded: false,
   },
   toast: null,
   counters: {
@@ -185,25 +180,6 @@ export function setUserRole(role) {
     user: {
       ...currentState.user,
       role,
-    },
-  };
-  notify(prev);
-}
-
-export function setFirebaseAuthState(snapshot) {
-  if (!snapshot) return;
-  const prev = currentState;
-  const fbUser = snapshot.user;
-  currentState = {
-    ...currentState,
-    user: {
-      ...currentState.user,
-      authMode: fbUser ? 'firebase' : 'demo',
-      uid: fbUser?.uid || null,
-      email: fbUser?.email || null,
-      displayName: fbUser?.displayName || 'Judge Quick-Explore',
-      firebaseStatus: snapshot.statusText || currentState.user.firebaseStatus,
-      firebaseSdkLoaded: Boolean(snapshot.sdkLoaded),
     },
   };
   notify(prev);

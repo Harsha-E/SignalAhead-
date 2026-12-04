@@ -26,7 +26,7 @@ Page / Telemetry Probe (fetch('/api/...'))
 
 ```text
 WD-04/
-├── index.html                    # SPA shell, 5 hash routes, Portal/Firebase modal & HUD
+├── index.html                    # SPA shell, 5 hash routes, Demo Portal modal & HUD
 ├── story.html                    # Interactive 4-card deck & Google-style scenario FAQ -> index.html
 ├── sw.js                         # Service Worker (static shell + hero-low.webp fallback)
 ├── firestore.rules               # Reference Firestore rules template (not active with mock-api.js)
@@ -45,10 +45,9 @@ WD-04/
 │   ├── mock-api.js               # Innermost /api/* mock transport + chaos parameter hook
 │   ├── p0-outbox.js              # IndexedDB durable outbox with idempotency keys & auto-resume
 │   ├── rbac.js                   # Client-side demo role policy (Customer, Driver, Dispatcher, Admin)
-│   ├── firebase-client.js        # Pinned Firebase SDK 13.4.0 auth integration
 │   ├── hero-parallax.js          # WebGL depth parallax + depth-locked tunnel/tower/truck overlays
 │   ├── views/
-│   │   ├── auth-modal.js         # Judge 1-click portal switcher, Firebase auth & demo role table
+│   │   ├── auth-modal.js         # Judge 1-click portal switcher & client-side demo role table
 │   │   ├── track-view.js         # Paper-cut SVG canyon route map & parcel journey timeline
 │   │   ├── orders-view.js        # Shipment dispatch, P0 Mark delivered & Admin audit trail
 │   │   └── photos-view.js        # Proof-of-delivery capture with Full & Tiny canvas variants
@@ -109,11 +108,10 @@ Click **Run A/B Benchmark** on `#test-network` to run identical 6-request parcel
 
 ---
 
-## Portal Switcher & Firebase Auth
+## Demo Portal Switcher
 
 - Click the **Portal** pill in the top navigation bar (e.g., `Dispatcher Portal`) for 1-click Judge switching across **Customer**, **Driver**, **Dispatcher**, and **Admin** views.
 - **Important:** Role permissions in `js/rbac.js` are **demo roles, client-side only** enforced against the local mock UI and `mock-api.js`. `firestore.rules` is included solely as an un-deployed reference template if you later migrate persistence from `mock-api.js` to Cloud Firestore.
-- Firebase Auth SDK `13.4.0` (`signalahead-8498a`) is wired in `js/firebase-client.js`; Email/Password and Anonymous sign-in require enabling those providers in the Firebase Console.
 
 ---
 

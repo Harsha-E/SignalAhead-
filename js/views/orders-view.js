@@ -419,7 +419,7 @@ export function initOrdersView(rootEl) {
 
         const result = await executeWithP0Durability({
           orderId,
-          actor: `${user.role}:${user.email || user.displayName}`,
+          actor: `${user.role}:${user.displayName}`,
         });
 
         p0Ops = await listP0Operations();

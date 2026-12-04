@@ -1,21 +1,12 @@
 /**
- * Signal Ahead! — Portal, RBAC & Firebase Auth Modal
+ * Signal Ahead! — Demo Portal & RBAC Switcher Modal
  * Gives hackathon judges 1-click portal switching (Customer, Driver, Dispatcher, Admin)
- * alongside live Firebase Auth (SDK 13.4.0) and an explicit RBAC Capability Matrix.
+ * alongside an explicit client-side RBAC Capability Matrix.
  */
 
-import {
-  firebaseRegisterEmail,
-  firebaseSignInEmail,
-  firebaseSignInGuest,
-  firebaseSignOutUser,
-  getFirebaseSnapshot,
-  initFirebaseClient,
-} from '../firebase-client.js';
 import { CAPABILITIES, ROLE_LIST, ROLE_META, can } from '../rbac.js';
 import {
   getState,
-  setFirebaseAuthState,
   setUserRole,
   showToast,
   subscribe,
@@ -90,7 +81,6 @@ export function initAuthAndPortalUI() {
   function renderModal() {
     if (!modalBody) return;
     const { user } = getState();
-    const fb = getFirebaseSnapshot();
 
     modalBody.innerHTML = `
       <div class="modal-section">
@@ -121,36 +111,7 @@ export function initAuthAndPortalUI() {
 
       <div class="modal-section">
         <div class="modal-section-head">
-          <h3>2. Firebase Authentication (<code>${escapeHtml(fb.projectId)}</code>)</h3>
-          <span class="status-badge ${fb.user ? 'badge-healthy' : 'badge-cobalt'}">
-            ${fb.user ? `Signed in: ${escapeHtml(fb.user.displayName)}` : 'Quick-Explore Demo Session'}
-          </span>
-        </div>
-        <p class="card-meta">${escapeHtml(user.firebaseStatus)}</p>
-
-        ${
-          fb.user
-            ? `<div class="toolbar-actions">
-                 <button type="button" id="fb-signout-btn" class="btn btn-secondary btn-sm">Sign Out of Firebase</button>
-               </div>`
-            : `<form id="fb-auth-form" class="fb-auth-form">
-                 <div class="form-grid-2">
-                   <input name="email" class="pill-input" type="email" placeholder="Email (for Firebase Auth)" required />
-                   <input name="password" class="pill-input" type="password" placeholder="Password (6+ chars)" minlength="6" required />
-                 </div>
-                 <div class="toolbar-actions">
-                   <button type="submit" data-fb-action="signin" class="btn btn-primary btn-sm">Sign In</button>
-                   <button type="submit" data-fb-action="register" class="btn btn-secondary btn-sm">Create Account</button>
-                   <button type="button" id="fb-guest-btn" class="btn btn-secondary btn-sm">Guest Demo Auth</button>
-                 </div>
-               </form>`
-        }
-        <p id="fb-auth-feedback" class="card-meta" aria-live="polite"></p>
-      </div>
-
-      <div class="modal-section">
-        <div class="modal-section-head">
-          <h3>3. RBAC Permission Matrix</h3>
+          <h3>2. RBAC Permission Matrix</h3>
           <span class="card-meta">Demo roles, client-side only (<code>js/rbac.js</code>)</span>
         </div>
         <div class="rbac-table-wrap">
@@ -184,64 +145,6 @@ export function initAuthAndPortalUI() {
         renderModal();
       });
     }
-
-    const fbForm = modalBody.querySelector('#fb-auth-form');
-    const feedback = modalBody.querySelector('#fb-auth-feedback');
-    let submitAction = 'signin';
-
-    for (const submitter of modalBody.querySelectorAll('[data-fb-action]')) {
-      submitter.addEventListener('click', () => {
-        submitAction = submitter.getAttribute('data-fb-action') || 'signin';
-      });
-    }
-
-    fbForm?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(fbForm);
-      const email = String(fd.get('email') || '').trim();
-      const password = String(fd.get('password') || '');
-      const buttons = fbForm.querySelectorAll('button');
-      for (const b of buttons) b.disabled = true;
-      if (feedback) feedback.textContent = 'Connecting to Firebase Auth…';
-      try {
-        if (submitAction === 'register') {
-          await firebaseRegisterEmail(email, password);
-          showToast(`Firebase account created for ${email}`, 'success');
-        } else {
-          await firebaseSignInEmail(email, password);
-          showToast(`Signed in as ${email}`, 'success');
-        }
-        renderModal();
-      } catch (err) {
-        if (feedback) {
-          feedback.textContent = err?.message || 'Firebase authentication failed.';
-        }
-      } finally {
-        for (const b of buttons) b.disabled = false;
-      }
-    });
-
-    const guestBtn = modalBody.querySelector('#fb-guest-btn');
-    guestBtn?.addEventListener('click', async () => {
-      guestBtn.disabled = true;
-      if (feedback) feedback.textContent = 'Starting Firebase anonymous session…';
-      try {
-        await firebaseSignInGuest();
-        showToast('Firebase guest session active', 'success');
-        renderModal();
-      } catch (err) {
-        if (feedback) {
-          feedback.textContent = err?.message || 'Anonymous sign-in unavailable; Quick-Explore RBAC remains active.';
-        }
-        guestBtn.disabled = false;
-      }
-    });
-
-    modalBody.querySelector('#fb-signout-btn')?.addEventListener('click', async () => {
-      await firebaseSignOutUser();
-      showToast('Signed out of Firebase; Quick-Explore active', 'info');
-      renderModal();
-    });
   }
 
   portalTriggerBtn?.addEventListener('click', openModal);
@@ -258,16 +161,11 @@ export function initAuthAndPortalUI() {
   subscribe((state) => {
     if (portalRoleLabel) {
       const label = ROLE_META[state.user.role]?.label || 'Customer';
-      portalRoleLabel.textContent =
-        state.user.authMode === 'firebase' ? `${label} · Firebase` : `${label} Portal`;
+      portalRoleLabel.textContent = `${label} Portal`;
     }
     renderHeroRoleBar();
     if (modalBackdrop && !modalBackdrop.hidden) {
       renderModal();
     }
-  });
-
-  initFirebaseClient((snapshot) => {
-    setFirebaseAuthState(snapshot);
   });
 }
