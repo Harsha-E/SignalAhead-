@@ -9,6 +9,7 @@
 
 import { installMockApi } from './mock-api.js';
 import { initHeroParallax } from './hero-parallax.js';
+import { installP0AutoResume } from './p0-outbox.js';
 import {
   SIGNAL_LABELS,
   SIGNAL_STATES,
@@ -80,7 +81,7 @@ function bindSignalAndToastUI() {
   const navSignalLabel = document.getElementById('nav-signal-label');
   const homeStatRtt = document.getElementById('home-stat-rtt');
   const homeStatSaved = document.getElementById('home-stat-saved');
-  const homeStatStalls = document.getElementById('home-stat-stalls');
+  const homeStatOffloaded = document.getElementById('home-stat-offloaded');
   const toastEl = document.getElementById('app-toast');
 
   subscribe((state) => {
@@ -92,8 +93,8 @@ function bindSignalAndToastUI() {
     if (homeStatSaved) {
       homeStatSaved.textContent = `${state.counters.kbSaved ?? 0} KB`;
     }
-    if (homeStatStalls) {
-      homeStatStalls.textContent = String(state.counters.stallsPrevented ?? 0);
+    if (homeStatOffloaded) {
+      homeStatOffloaded.textContent = String(state.counters.requestsOffloaded ?? 0);
     }
 
     if (toastEl) {
@@ -172,6 +173,7 @@ function boot() {
 
   updateActiveView(getState().route);
   startTelemetryProbe();
+  installP0AutoResume();
   registerServiceWorker();
 }
 

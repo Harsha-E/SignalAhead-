@@ -18,8 +18,11 @@ import {
 const PROBE_INTERVAL_MS = 1000;
 const PREDICTION_HORIZON_SEC = 12;
 const DEGRADED_RTT_MS = 420;
-const PREDICTED_RTT_MS = 340;
-const MIN_SLOPE_MS_PER_SEC = 14;
+const HEALTHY_RECOVER_RTT_MS = 210;
+const PREDICTED_RTT_MS = 285;
+const MIN_SLOPE_MS_PER_SEC = 10;
+const REQUIRED_RISING_STREAK = 3;
+const REQUIRED_HEALTHY_STREAK = 3;
 const LEAD_WINDOW_MIN_MS = 2500;
 const LEAD_WINDOW_MAX_MS = 18000;
 
@@ -29,9 +32,11 @@ let running = false;
 let ewmaRtt = null;
 let ewmaJitter = 0;
 let rttWindow = [];
+let recentDegradedFlags = [];
 let pendingPrediction = null;
 let degradedActiveSince = null;
 let healthyStreak = 0;
+let risingSlopeStreak = 0;
 
 let truePositives = 0;
 let falsePositives = 0;
@@ -42,9 +47,11 @@ export function resetProbeMetrics() {
   ewmaRtt = null;
   ewmaJitter = 0;
   rttWindow = [];
+  recentDegradedFlags = [];
   pendingPrediction = null;
   degradedActiveSince = null;
   healthyStreak = 0;
+  risingSlopeStreak = 0;
   truePositives = 0;
   falsePositives = 0;
   missedEvents = 0;
@@ -157,6 +164,11 @@ async function runSingleProbe() {
   }
 
   const slope = computeSlopeMsPerSec(rttWindow);
+  if (slope >= MIN_SLOPE_MS_PER_SEC && !failed) {
+    risingSlopeStreak += 1;
+  } else {
+    risingSlopeStreak = 0;
+  }
   const netInfo = getNetworkInformationHint();
   const connPenalty =
     netInfo.effectiveType === '2g' || netInfo.effectiveType === 'slow-2g' ? 140 : 0;
@@ -168,13 +180,23 @@ async function runSingleProbe() {
     )
   );
 
-  // Determine raw observed health vs. early prediction
-  const isObservedDegraded = failed || measuredRtt >= DEGRADED_RTT_MS || navigator.onLine === false;
+  // Require 2 of the last 3 probes to be degraded/failed; isolated single drop never flips signal
+  const isSampleDegraded = failed || measuredRtt >= DEGRADED_RTT_MS || navigator.onLine === false;
+  recentDegradedFlags.push(isSampleDegraded);
+  if (recentDegradedFlags.length > 3) {
+    recentDegradedFlags.shift();
+  }
+  const degradedCount = recentDegradedFlags.filter(Boolean).length;
+  const isObservedDegraded = degradedCount >= 2;
+
+  const isSlopeWarning = projectedRtt >= PREDICTED_RTT_MS && risingSlopeStreak >= REQUIRED_RISING_STREAK;
+  const isCongestedWarning = ewmaRtt >= 235 && ewmaJitter >= 20;
   const isEarlyWarning =
     !isObservedDegraded &&
-    ((projectedRtt >= PREDICTED_RTT_MS && slope >= MIN_SLOPE_MS_PER_SEC) ||
-      (ewmaRtt >= 220 && ewmaJitter >= 55 && slope > 8) ||
-      (netInfo.effectiveType === '2g' || netInfo.effectiveType === 'slow-2g'));
+    (isSlopeWarning ||
+      isCongestedWarning ||
+      netInfo.effectiveType === '2g' ||
+      netInfo.effectiveType === 'slow-2g');
 
   let nextSignal = state.signal;
 
@@ -206,20 +228,25 @@ async function runSingleProbe() {
   } else if (isEarlyWarning) {
     healthyStreak = 0;
     degradedActiveSince = null;
-    if (!pendingPrediction && state.signal === SIGNAL_STATES.HEALTHY) {
+    if (isSlopeWarning && !pendingPrediction && state.signal === SIGNAL_STATES.HEALTHY) {
       pendingPrediction = { startedAt: now, predictedRtt: projectedRtt };
     }
     nextSignal = SIGNAL_STATES.PREDICTED;
   } else {
     degradedActiveSince = null;
-    healthyStreak += 1;
+    // Hysteresis: return to healthy only after 3 consecutive clean low-RTT probes
+    if (!isSampleDegraded && ewmaRtt <= HEALTHY_RECOVER_RTT_MS) {
+      healthyStreak += 1;
+    } else {
+      healthyStreak = 0;
+    }
     // Expire pending prediction as false positive if window passes with no drop
     if (pendingPrediction && now - pendingPrediction.startedAt > LEAD_WINDOW_MAX_MS) {
       falsePositives += 1;
       pendingPrediction = null;
       publishMetrics();
     }
-    if (healthyStreak >= 2 || state.signal === SIGNAL_STATES.HEALTHY) {
+    if (healthyStreak >= REQUIRED_HEALTHY_STREAK || state.signal === SIGNAL_STATES.HEALTHY) {
       nextSignal = SIGNAL_STATES.HEALTHY;
     }
   }

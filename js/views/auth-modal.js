@@ -151,7 +151,7 @@ export function initAuthAndPortalUI() {
       <div class="modal-section">
         <div class="modal-section-head">
           <h3>3. RBAC Permission Matrix</h3>
-          <span class="card-meta">Backed by <code>js/rbac.js</code> &amp; <code>firestore.rules</code></span>
+          <span class="card-meta">Demo roles, client-side only (<code>js/rbac.js</code>)</span>
         </div>
         <div class="rbac-table-wrap">
           <table class="rbac-table">

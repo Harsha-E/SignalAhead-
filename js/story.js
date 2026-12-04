@@ -102,7 +102,7 @@ const SCENARIO_FAQS = [
     tag: 'Deterministic A/B Suite',
     tagClass: 'tag--healthy',
     standardOutcome: '6867ms elapsed, 4/6 ok, 2 failed, 3 visible stalls, 0 KB saved.',
-    webpulseOutcome: '4846ms elapsed, 6/6 ok, P0 confirmed, 3 stalls prevented, P2 queued safely.',
+    webpulseOutcome: 'All 6 requests succeeded, P0 confirmed, P1 cached & P2 queued safely in IndexedDB.',
     appRoute: 'index.html#test-network',
     appCta: 'Run A/B Benchmark →',
   },

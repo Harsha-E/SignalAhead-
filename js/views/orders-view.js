@@ -529,6 +529,8 @@ export function initOrdersView(rootEl) {
     }
   });
 
+  window.addEventListener('p0-outbox-updated', refreshOrders);
+
   refreshOrders();
 
   return { refresh: refreshOrders };

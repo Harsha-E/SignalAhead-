@@ -4,12 +4,17 @@
  * and bounded exponential-backoff retry metadata across reloads.
  */
 
+import { SIGNAL_STATES, getState, showToast, subscribe } from './state.js';
+
 const DB_NAME = 'signal_ahead_outbox_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'p0_deliveries';
 const MAX_RETRIES = 4;
+const MAX_LIFETIME_ATTEMPTS = 8;
 
 let dbPromise = null;
+let autoResumeInstalled = false;
+let resumingOutbox = false;
 
 function openOutboxDb() {
   if (dbPromise) return dbPromise;
@@ -115,6 +120,7 @@ export async function retryFailedP0Operation(idempotencyKey) {
   if (!target) return null;
 
   target.status = 'pending';
+  target.attempts = (target.attempts || 0) + 1;
   target.updatedAt = new Date().toISOString();
   await saveP0Operation(target);
 
@@ -141,5 +147,54 @@ export async function retryFailedP0Operation(idempotencyKey) {
     target.updatedAt = new Date().toISOString();
     await saveP0Operation(target);
     return { ok: false, record: target };
+  }
+}
+
+export async function resumePendingP0Outbox() {
+  if (resumingOutbox) return 0;
+  if (getState().signal === SIGNAL_STATES.DEGRADED) return 0;
+
+  const ops = await listP0Operations();
+  const candidates = ops.filter(
+    (op) =>
+      (op.status === 'pending' || op.status === 'failed') &&
+      (op.attempts || 0) < MAX_LIFETIME_ATTEMPTS
+  );
+  if (!candidates.length) return 0;
+
+  resumingOutbox = true;
+  let recovered = 0;
+  try {
+    for (const op of candidates) {
+      if (getState().signal === SIGNAL_STATES.DEGRADED) break;
+      const result = await retryFailedP0Operation(op.idempotencyKey);
+      if (result?.ok) {
+        recovered += 1;
+      } else {
+        await new Promise((r) => setTimeout(r, 350));
+      }
+    }
+    if (recovered > 0) {
+      showToast(`Recovered ${recovered} queued P0 delivery confirmation(s)`, 'success');
+      window.dispatchEvent(new CustomEvent('p0-outbox-updated', { detail: { recovered } }));
+    }
+  } finally {
+    resumingOutbox = false;
+  }
+  return recovered;
+}
+
+export function installP0AutoResume() {
+  if (autoResumeInstalled || typeof window === 'undefined') return;
+  autoResumeInstalled = true;
+
+  subscribe((state, prev) => {
+    if (state.signal === SIGNAL_STATES.HEALTHY && prev.signal !== SIGNAL_STATES.HEALTHY) {
+      resumePendingP0Outbox();
+    }
+  });
+
+  if (getState().signal !== SIGNAL_STATES.DEGRADED) {
+    resumePendingP0Outbox();
   }
 }

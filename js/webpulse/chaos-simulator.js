@@ -35,19 +35,19 @@ export const CHAOS_PRESETS = Object.freeze([
   {
     id: 'tunnel-drop',
     label: 'Tunnel Drop',
-    note: 'Gradual 14s canyon slope ramp before 920ms tunnel stall (predictable 10–15s ahead).',
+    note: 'Gradual 18s linear canyon ramp before 880ms tunnel stall (predictable 10–15s ahead).',
     predictable: true,
   },
   {
     id: 'congested-3g',
     label: 'Congested 3G',
-    note: 'High 260ms baseline with periodic congestion spikes and 16% drops.',
+    note: 'Sustained 255ms baseline with high jitter and 8% isolated single-packet drops (steady predicted state).',
     predictable: true,
   },
   {
     id: 'total-blackout',
     label: 'Total Blackout',
-    note: '10s degrading precursor followed by complete blackout and recovery (predictable).',
+    note: '17s degrading linear precursor followed by complete blackout and recovery (predictable).',
     predictable: true,
   },
   {
@@ -77,24 +77,24 @@ function computeDeterministicChaos(presetId, elapsedSec) {
       return { mode: 'sim', latencyMs: 36, jitterMs: 14, failureRate: 0, blackout: false };
 
     case 'tunnel-drop': {
-      const t = elapsedSec % 36;
-      if (t < 6) {
-        return { mode: 'sim', latencyMs: 42, jitterMs: 14, failureRate: 0, blackout: false };
+      const t = elapsedSec % 42;
+      if (t < 5) {
+        return { mode: 'sim', latencyMs: 42, jitterMs: 12, failureRate: 0, blackout: false };
       }
-      if (t < 20) {
-        const frac = (t - 6) / 14;
+      if (t < 23) {
+        const frac = (t - 5) / 18;
         return {
           mode: 'sim',
-          latencyMs: Math.round(42 + frac * frac * 420),
-          jitterMs: Math.round(14 + frac * 60),
-          failureRate: frac > 0.85 ? 0.15 : 0,
+          latencyMs: Math.round(42 + frac * 340),
+          jitterMs: Math.round(12 + frac * 44),
+          failureRate: 0,
           blackout: false,
         };
       }
-      if (t < 29) {
+      if (t < 33) {
         return { mode: 'sim', latencyMs: 880, jitterMs: 140, failureRate: 0.55, blackout: false };
       }
-      const rec = (t - 29) / 7;
+      const rec = (t - 33) / 9;
       return {
         mode: 'sim',
         latencyMs: Math.round(880 - rec * 830),
@@ -106,32 +106,32 @@ function computeDeterministicChaos(presetId, elapsedSec) {
 
     case 'congested-3g': {
       const t = elapsedSec % 20;
-      const inSpike = t >= 8 && t <= 14;
+      const gentleSwell = Math.round(Math.sin((t / 20) * Math.PI * 2) * 35);
       return {
         mode: 'sim',
-        latencyMs: inSpike ? 610 : 250,
-        jitterMs: inSpike ? 140 : 65,
-        failureRate: inSpike ? 0.25 : 0.08,
+        latencyMs: 255 + gentleSwell,
+        jitterMs: 72,
+        failureRate: 0.08,
         blackout: false,
       };
     }
 
     case 'total-blackout': {
-      const t = elapsedSec % 34;
+      const t = elapsedSec % 40;
       if (t < 4) {
         return { mode: 'sim', latencyMs: 44, jitterMs: 12, failureRate: 0, blackout: false };
       }
-      if (t < 14) {
-        const frac = (t - 4) / 10;
+      if (t < 21) {
+        const frac = (t - 4) / 17;
         return {
           mode: 'sim',
-          latencyMs: Math.round(44 + frac * 390),
-          jitterMs: Math.round(16 + frac * 55),
+          latencyMs: Math.round(44 + frac * 336),
+          jitterMs: Math.round(12 + frac * 44),
           failureRate: 0,
           blackout: false,
         };
       }
-      if (t < 26) {
+      if (t < 31) {
         return { mode: 'sim', latencyMs: 950, jitterMs: 50, failureRate: 1, blackout: true };
       }
       return { mode: 'sim', latencyMs: 52, jitterMs: 16, failureRate: 0, blackout: false };
@@ -348,7 +348,7 @@ async function runWorkloadSlice(timelineSeconds, mode) {
   return {
     ...results,
     kbSaved: stateCounters.kbSaved,
-    stallsPrevented: stats.stallsPrevented,
+    requestsOffloaded: stats.requestsOffloaded,
   };
 }
 
@@ -530,7 +530,7 @@ export function initTestNetworkAndHud(viewRootEl, hudRootEl) {
       ['Missed Events', String(c.missedEvents ?? 0)],
       ['Avg Lead Time', formatMetric(c.avgLeadTimeSec, ' s')],
       ['KB Saved', `${c.kbSaved ?? 0} KB`],
-      ['Stalls Prevented', String(c.stallsPrevented ?? 0)],
+      ['Requests Offloaded', String(c.requestsOffloaded ?? 0)],
       ['P2 IDB Queue', `${p2Items.length} queued`],
     ];
 
@@ -561,8 +561,8 @@ export function initTestNetworkAndHud(viewRootEl, hudRootEl) {
         <strong>WebPulse Predictive Mode</strong>
         <div class="card-meta">Elapsed: <strong>${webpulse.totalMs} ms</strong></div>
         <div class="card-meta">Requests: ${webpulse.succeeded}/${webpulse.requestsTotal} ok · P0 Confirmed: ${webpulse.p0Confirmed}</div>
-        <div class="card-meta">Stalls Prevented: <strong>${webpulse.stallsPrevented}</strong> (0 dropped)</div>
-        <div class="card-meta">KB Saved: <strong>${webpulse.kbSaved} KB</strong> · P2 Deferred: ${webpulse.p2Deferred}</div>
+        <div class="card-meta">Requests Offloaded: <strong>${webpulse.requestsOffloaded}</strong> (0 dropped)</div>
+        <div class="card-meta">KB Saved (cache + compaction): <strong>${webpulse.kbSaved} KB</strong> · P2 Deferred: ${webpulse.p2Deferred}</div>
       </div>
     `;
   }

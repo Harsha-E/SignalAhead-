@@ -55,7 +55,7 @@ hydrateP1Cache();
 
 const runtimeStats = {
   kbSavedBytes: 0,
-  stallsPrevented: 0,
+  requestsOffloaded: 0,
   standardStalls: 0,
   standardRequests: 0,
   webpulseRequests: 0,
@@ -121,16 +121,16 @@ function recordBytesSaved(bytes) {
   });
 }
 
-function recordStallPrevented(count = 1) {
-  runtimeStats.stallsPrevented += count;
+function recordRequestOffloaded(count = 1) {
+  runtimeStats.requestsOffloaded += count;
   updateCounters({
-    stallsPrevented: runtimeStats.stallsPrevented,
+    requestsOffloaded: runtimeStats.requestsOffloaded,
   });
 }
 
 export function resetSchedulerStats() {
   runtimeStats.kbSavedBytes = 0;
-  runtimeStats.stallsPrevented = 0;
+  runtimeStats.requestsOffloaded = 0;
   runtimeStats.standardStalls = 0;
   runtimeStats.standardRequests = 0;
   runtimeStats.webpulseRequests = 0;
@@ -138,7 +138,7 @@ export function resetSchedulerStats() {
   p1Cache.clear();
   updateCounters({
     kbSaved: 0,
-    stallsPrevented: 0,
+    requestsOffloaded: 0,
   });
 }
 
@@ -210,7 +210,7 @@ export function installPulseScheduler() {
 
   const innerFetch = window.fetch.bind(window);
 
-  // Auto-flush deferred P2 queue when signal recovers to healthy
+  // Auto-flush deferred P2 queue at boot (if healthy) and whenever signal recovers to healthy
   subscribe((state, prev) => {
     if (
       state.mode === APP_MODES.WEBPULSE &&
@@ -220,6 +220,10 @@ export function installPulseScheduler() {
       flushDeferredP2Queue(innerFetch);
     }
   });
+
+  if (getState().mode === APP_MODES.WEBPULSE && getState().signal === SIGNAL_STATES.HEALTHY) {
+    flushDeferredP2Queue(innerFetch);
+  }
 
   window.fetch = async (input, init = {}) => {
     const urlStr = typeof input === 'string' ? input : input?.url || '';
@@ -267,8 +271,8 @@ export function installPulseScheduler() {
         await enqueueP2Item(item);
         const queue = await listDeferredP2Items();
         runtimeStats.deferredCount = queue.length;
-        recordBytesSaved(bodyStr.length || 12000);
-        recordStallPrevented(1);
+        // Deferred bytes are uploaded after recovery, so only count the request as offloaded (not saved KB)
+        recordRequestOffloaded(1);
 
         return new Response(
           JSON.stringify({
@@ -297,7 +301,7 @@ export function installPulseScheduler() {
       if (cached && Date.now() - cached.ts < adaptiveWindow) {
         recordBytesSaved(cached.bodyText.length);
         if (state.signal !== SIGNAL_STATES.HEALTHY) {
-          recordStallPrevented(1);
+          recordRequestOffloaded(1);
         }
         return new Response(cached.bodyText, {
           status: cached.status,
@@ -328,9 +332,9 @@ export function installPulseScheduler() {
           persistP1Cache();
           return { status: res.status, bodyText };
         } catch (err) {
-          // Serve stale cached telemetry cleanly when degraded to prevent UI stall
+          // Serve stale cached telemetry cleanly when degraded
           if (cached) {
-            recordStallPrevented(1);
+            recordRequestOffloaded(1);
             return { status: cached.status, bodyText: cached.bodyText };
           }
           throw err;
@@ -367,7 +371,7 @@ export function installPulseScheduler() {
         for (let attempt = 0; attempt < 3; attempt += 1) {
           try {
             const res = await innerFetch(input, nextInit);
-            if (attempt > 0) recordStallPrevented(1);
+            if (attempt > 0) recordRequestOffloaded(1);
             return res;
           } catch (err) {
             lastErr = err;

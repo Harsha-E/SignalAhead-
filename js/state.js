@@ -57,7 +57,7 @@ const initialState = {
   toast: null,
   counters: {
     kbSaved: 0,
-    stallsPrevented: 0,
+    requestsOffloaded: 0,
     precision: null,
     recall: null,
     falsePositives: 0,
