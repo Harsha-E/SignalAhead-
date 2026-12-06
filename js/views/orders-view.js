@@ -154,7 +154,7 @@ export function initOrdersView(rootEl) {
     if (!p0Ops.length) {
       outboxEl.innerHTML = `
         <span class="outbox-title">P0 Delivery Outbox (IndexedDB)</span>
-        <span class="card-meta">No pending mutations · idempotency protection ready</span>
+        <span class="card-meta">No pending mutations (idempotency protection ready)</span>
       `;
       return;
     }
@@ -212,7 +212,7 @@ export function initOrdersView(rootEl) {
         <button type="button" id="receipt-close-btn" class="btn btn-secondary btn-sm">Close</button>
       </div>
       <p class="card-meta">
-        Destination: ${escapeHtml(order.destination)} · Weight: ${escapeHtml(order.weightKg)} kg ·
+        Destination: ${escapeHtml(order.destination)} | Weight: ${escapeHtml(order.weightKg)} kg |
         Idempotency Key: <code>${escapeHtml(order.idempotencyKey || 'not-yet-committed')}</code>
       </p>
       <ol class="milestone-list">

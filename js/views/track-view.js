@@ -136,7 +136,7 @@ export function initTrackView(rootEl) {
             <button type="button" id="track-poll-toggle" class="btn btn-secondary btn-sm">
               Pause Live Map
             </button>
-            <button type="button" id="track-refresh-btn" class="btn btn-primary btn-sm">
+            <button type="button" id="track-refresh-btn" class="btn btn-secondary btn-sm">
               Refresh Fleet
             </button>
           </div>
@@ -544,10 +544,6 @@ export function initTrackView(rootEl) {
           <input id="track-alert-checkbox" type="checkbox" ${alertsEnabled ? 'checked' : ''} />
           <span>Tunnel approach &amp; delivery notifications</span>
         </label>
-        <div class="toolbar-actions">
-          <a href="#orders" class="btn btn-secondary btn-sm">Open in Orders</a>
-          <a href="#photos" class="btn btn-secondary btn-sm">View POD Photos</a>
-        </div>
       </div>
     `;
 

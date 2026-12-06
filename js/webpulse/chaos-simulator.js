@@ -553,16 +553,16 @@ export function initTestNetworkAndHud(viewRootEl, hudRootEl) {
       <div class="ab-card">
         <strong>Standard Mode (Baseline)</strong>
         <div class="card-meta">Elapsed: <strong>${standard.totalMs} ms</strong></div>
-        <div class="card-meta">Requests: ${standard.succeeded}/${standard.requestsTotal} ok · ${standard.failed} failed</div>
+        <div class="card-meta">Requests: ${standard.succeeded}/${standard.requestsTotal} ok, ${standard.failed} failed</div>
         <div class="card-meta">Visible Stalls: <strong>${standard.stalls}</strong></div>
-        <div class="card-meta">KB Saved: 0 KB · P2 Deferred: 0</div>
+        <div class="card-meta">KB Saved: 0 KB | P2 Deferred: 0</div>
       </div>
       <div class="ab-card ab-card--webpulse">
         <strong>WebPulse Predictive Mode</strong>
         <div class="card-meta">Elapsed: <strong>${webpulse.totalMs} ms</strong></div>
-        <div class="card-meta">Requests: ${webpulse.succeeded}/${webpulse.requestsTotal} ok · P0 Confirmed: ${webpulse.p0Confirmed}</div>
+        <div class="card-meta">Requests: ${webpulse.succeeded}/${webpulse.requestsTotal} ok, P0 Confirmed: ${webpulse.p0Confirmed}</div>
         <div class="card-meta">Requests Offloaded: <strong>${webpulse.requestsOffloaded}</strong> (0 dropped)</div>
-        <div class="card-meta">KB Saved (cache + compaction): <strong>${webpulse.kbSaved} KB</strong> · P2 Deferred: ${webpulse.p2Deferred}</div>
+        <div class="card-meta">KB Saved (cache + compaction): <strong>${webpulse.kbSaved} KB</strong> | P2 Deferred: ${webpulse.p2Deferred}</div>
       </div>
     `;
   }
@@ -632,7 +632,7 @@ export function initTestNetworkAndHud(viewRootEl, hudRootEl) {
     }
     if (hudCompactLabel) {
       const rttTxt = state.rtt.actual !== null ? `${state.rtt.actual}ms` : 'Probe';
-      hudCompactLabel.textContent = `WebPulse · ${rttTxt}`;
+      hudCompactLabel.textContent = `WebPulse (${rttTxt})`;
     }
     if (hudPresetSelect) hudPresetSelect.value = state.preset;
     if (hudModeBtn) {

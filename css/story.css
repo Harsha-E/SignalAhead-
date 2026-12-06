@@ -20,23 +20,22 @@
 }
 
 :root {
-  --bg: #0B0D12;
-  --surface: #141822;
-  --surface-elevated: #1B202E;
-  --surface-soft: #10131C;
-  --border: rgba(255, 255, 255, 0.10);
-  --border-strong: rgba(255, 255, 255, 0.20);
-  --text: #F8FAFC;
-  --muted: #94A3B8;
-  --cobalt: #2563EB;
-  --cobalt-soft: rgba(37, 99, 235, 0.16);
+  --bg: #F4F6FA;
+  --surface: #FFFFFF;
+  --surface-elevated: #F8FAFC;
+  --surface-soft: #EEF2F7;
+  --border: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --text: #0F172A;
+  --muted: #475569;
+  --cobalt: #1D63ED;
+  --cobalt-soft: rgba(29, 99, 237, 0.10);
   --teal: #14B8A6;
-  --teal-soft: rgba(20, 184, 166, 0.16);
-  --amber: #FACC15;
-  --amber-soft: rgba(250, 204, 21, 0.16);
-  --coral: #F87171;
-  --coral-soft: rgba(248, 113, 113, 0.16);
-  --terracotta: #E8895A;
+  --teal-soft: rgba(20, 184, 166, 0.14);
+  --amber: #92400E;
+  --amber-soft: rgba(250, 204, 21, 0.22);
+  --coral: #B91C1C;
+  --coral-soft: rgba(224, 90, 90, 0.14);
   --font-display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
@@ -170,15 +169,15 @@ input {
   gap: 0.35rem;
   padding: 0.22rem 0.65rem;
   border-radius: 9999px;
-  font-family: var(--font-mono);
+  font-family: var(--font-display);
   font-size: 0.72rem;
   font-weight: 700;
 }
 
-.tag--healthy { background: var(--teal-soft); color: var(--teal); }
+.tag--healthy { background: var(--teal-soft); color: #0F766E; }
 .tag--predicted { background: var(--amber-soft); color: var(--amber); }
 .tag--degraded { background: var(--coral-soft); color: var(--coral); }
-.tag--cobalt { background: var(--cobalt-soft); color: #93C5FD; }
+.tag--cobalt { background: var(--cobalt-soft); color: var(--cobalt); }
 
 /* Intro Strip */
 .intro-header {
@@ -276,8 +275,10 @@ input {
 }
 
 .card-step-num {
-  font-family: var(--font-mono);
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
   font-size: 0.76rem;
+  font-weight: 700;
   color: var(--muted);
 }
 
@@ -339,11 +340,11 @@ input {
 .mini-log {
   padding: 0.65rem 0.85rem;
   border-radius: 12px;
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--surface-elevated);
   border: 1px solid var(--border);
-  font-family: var(--font-mono);
   font-size: 0.78rem;
-  color: #E2E8F0;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
 }
 
 .arch-stack-list {
@@ -364,8 +365,9 @@ input {
 }
 
 .arch-row code {
-  font-family: var(--font-mono);
-  color: #93C5FD;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--cobalt);
   font-size: 0.78rem;
 }
 
@@ -388,7 +390,9 @@ input {
   border-radius: 9999px;
   border: 1px solid var(--border);
   background: var(--surface);
-  font-family: var(--font-mono);
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
   font-size: 0.75rem;
   cursor: pointer;
   color: var(--muted);
@@ -499,8 +503,7 @@ input {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(6px);
+  background: rgba(15, 23, 42, 0.48);
   display: grid;
   place-items: center;
   padding: 1rem;

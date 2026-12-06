@@ -13,9 +13,9 @@ export const SIGNAL_STATES = Object.freeze({
 });
 
 export const SIGNAL_LABELS = Object.freeze({
-  [SIGNAL_STATES.HEALTHY]: 'Healthy · Stable Link',
-  [SIGNAL_STATES.PREDICTED]: 'Predicted Drop · Pre-adapting',
-  [SIGNAL_STATES.DEGRADED]: 'Degraded · Offline-First Active',
+  [SIGNAL_STATES.HEALTHY]: 'Healthy — Stable Link',
+  [SIGNAL_STATES.PREDICTED]: 'Predicted Drop — Pre-adapting',
+  [SIGNAL_STATES.DEGRADED]: 'Degraded — Offline-First Active',
 });
 
 export const APP_MODES = Object.freeze({

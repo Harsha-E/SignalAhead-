@@ -1523,7 +1523,6 @@
 
 .photo-3d-dialog::backdrop {
   background: var(--color-backdrop);
-  backdrop-filter: blur(6px);
 }
 
 .photo-3d-modal-card {

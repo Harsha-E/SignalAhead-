@@ -47,12 +47,12 @@ const SCENARIO_FAQS = [
     question: 'What happens when a truck approaches a canyon tunnel?',
     shortAnswer:
       'telemetry-probe.js spots rising RTT slope 10–15s before the drop, switches signal to "predicted", pre-caches routes, and holds heavy uploads.',
-    tag: 'Predictable · 10–15s Lead',
+    tag: 'Predictable (10–15s Lead)',
     tagClass: 'tag--predicted',
     standardOutcome: 'Polls keep firing at full rate, photo upload stalls at 900ms, UI spinner hangs.',
     webpulseOutcome: 'P0 confirmations compacted & protected; P1 slows down; P2 photos park in IndexedDB.',
     appRoute: 'index.html#track',
-    appCta: 'Watch Trucks on Map →',
+    appCta: 'Watch Trucks on Map',
   },
   {
     id: 'p0',
@@ -60,12 +60,12 @@ const SCENARIO_FAQS = [
     question: 'How do you guarantee critical deliveries are never lost?',
     shortAnswer:
       'Every "Mark delivered" mutation (/api/deliver) is P0: persisted in IndexedDB (p0-outbox.js) with an idempotency key and bounded retry backoff.',
-    tag: 'P0 Reliability · IndexedDB',
+    tag: 'P0 Reliability (IndexedDB)',
     tagClass: 'tag--healthy',
     standardOutcome: 'If a packet drops mid-POST, the confirmation fails or risks duplicate delivery on manual retry.',
     webpulseOutcome: 'Saved in IndexedDB immediately, retried safely, and deduplicated by idempotencyKey.',
     appRoute: 'index.html#orders',
-    appCta: 'Test Orders & Outbox →',
+    appCta: 'Test Orders & Outbox',
   },
   {
     id: 'blackout',
@@ -73,12 +73,12 @@ const SCENARIO_FAQS = [
     question: 'What if the network cuts out instantly with zero warning?',
     shortAnswer:
       'Sudden Blackout cannot be predicted ahead of time—and we report it honestly as a Missed Event. sw.js keeps the shell online while P0/P2 queues hold data.',
-    tag: 'Unpredictable · Honest Metrics',
+    tag: 'Unpredictable (Honest Metrics)',
     tagClass: 'tag--degraded',
     standardOutcome: 'Reload fails offline; queued work disappears when the tab closes.',
     webpulseOutcome: 'sw.js serves cached shell + 48px fallback; P0/P2 operations survive reload in IndexedDB.',
     appRoute: 'index.html#test-network',
-    appCta: 'Try Sudden Blackout →',
+    appCta: 'Try Sudden Blackout',
   },
   {
     id: 'photos',
@@ -86,12 +86,12 @@ const SCENARIO_FAQS = [
     question: 'How does WebPulse handle heavy Proof-of-Delivery photos?',
     shortAnswer:
       'photos-view.js builds Full + Tiny (48px) canvas variants. In predicted or degraded states, heavy uploads defer to IndexedDB and auto-flush on recovery.',
-    tag: 'P2 Deferral · 48px Variant',
+    tag: 'P2 Deferral (48px Variant)',
     tagClass: 'tag--cobalt',
     standardOutcome: 'Full-resolution upload blocks the socket and fails inside congested 3G or tunnels.',
     webpulseOutcome: 'Instant 202 queued state, 0ms UI stall, exact KB saved counted, auto-flushed when healthy.',
     appRoute: 'index.html#photos',
-    appCta: 'Try POD Photo Upload →',
+    appCta: 'Try POD Photo Upload',
   },
   {
     id: 'ab',
@@ -104,7 +104,7 @@ const SCENARIO_FAQS = [
     standardOutcome: '6867ms elapsed, 4/6 ok, 2 failed, 3 visible stalls, 0 KB saved.',
     webpulseOutcome: 'All 6 requests succeeded, P0 confirmed, P1 cached & P2 queued safely in IndexedDB.',
     appRoute: 'index.html#test-network',
-    appCta: 'Run A/B Benchmark →',
+    appCta: 'Run A/B Benchmark',
   },
 ];
 
@@ -136,9 +136,9 @@ function bootPlaybook() {
   let activeScenarioId = 'tunnel';
 
   function getSignalForRtt(rtt) {
-    if (rtt >= 420) return { state: 'degraded', label: 'Degraded · Offline-First', cls: 'tag--degraded', color: 'var(--coral)' };
-    if (rtt >= 260) return { state: 'predicted', label: 'Predicted · Pre-adapting', cls: 'tag--predicted', color: 'var(--amber)' };
-    return { state: 'healthy', label: 'Healthy · Stable Link', cls: 'tag--healthy', color: 'var(--teal)' };
+    if (rtt >= 420) return { state: 'degraded', label: 'Degraded — Offline-First', cls: 'tag--degraded', color: 'var(--coral)' };
+    if (rtt >= 260) return { state: 'predicted', label: 'Predicted — Pre-adapting', cls: 'tag--predicted', color: 'var(--amber)' };
+    return { state: 'healthy', label: 'Healthy — Stable Link', cls: 'tag--healthy', color: 'var(--teal)' };
   }
 
   function renderCard(animate = false) {
@@ -153,7 +153,7 @@ function bootPlaybook() {
         <div>
           <div class="card-top-row">
             <span class="tag ${card1InTunnel ? 'tag--degraded' : 'tag--healthy'}">
-              ${card1InTunnel ? 'In Tunnel · 920ms' : 'Open Road · 42ms'}
+              ${card1InTunnel ? 'In Tunnel (920ms)' : 'Open Road (42ms)'}
             </span>
             <span class="card-step-num">CARD 01 / 04</span>
           </div>
@@ -322,7 +322,7 @@ function bootPlaybook() {
 
         <div class="sandbox-row">
           <button type="button" class="pill-btn" data-open-scenario="blackout">Offline Popup</button>
-          <a href="index.html#home" class="pill-btn pill-btn--primary">Enter Live Signal Ahead! →</a>
+          <a href="index.html#home" class="pill-btn pill-btn--primary">Enter Live Signal Ahead!</a>
         </div>
       `;
     }
@@ -350,7 +350,7 @@ function bootPlaybook() {
 
     if (prevBtn) prevBtn.disabled = activeCard === 0;
     if (nextBtn) {
-      nextBtn.textContent = activeCard === 3 ? 'Launch App →' : 'Next Card →';
+      nextBtn.textContent = activeCard === 3 ? 'Launch App' : 'Next Card';
     }
   }
 

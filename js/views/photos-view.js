@@ -154,7 +154,7 @@ export function initPhotosView(rootEl) {
   let photos = [];
   let orders = [];
   let stagedUpload = null;
-  let uploadStatus = 'Idle · Select or capture a delivery photo';
+  let uploadStatus = 'Idle: Select or capture a delivery photo';
 
   rootEl.innerHTML = `
     <div class="section-stack">
@@ -241,8 +241,8 @@ export function initPhotosView(rootEl) {
     const canUpload = can(user.role, CAPABILITIES.UPLOAD_POD_PHOTOS);
     if (rbacChip) {
       rbacChip.textContent = canUpload
-        ? `${user.role.toUpperCase()} · Upload Enabled`
-        : 'CUSTOMER · Read-only Gallery';
+        ? `${user.role} (upload enabled)`
+        : 'Customer (read-only)';
     }
     if (pickBtn) pickBtn.disabled = !canUpload;
     if (sampleBtn) sampleBtn.disabled = !canUpload;
@@ -319,14 +319,14 @@ export function initPhotosView(rootEl) {
         <div class="modal-section-head">
           <div>
             <span class="section-eyebrow">3D Proof-of-Delivery Inspector</span>
-            <h3>${escapeHtml(photo.orderId)} · ${escapeHtml(photo.status)}</h3>
+            <h3>${escapeHtml(photo.orderId)} (${escapeHtml(photo.status)})</h3>
           </div>
           <button type="button" id="photo-3d-close" class="btn btn-secondary btn-sm">Close</button>
         </div>
         <div class="photo-3d-stage">
           <div id="photo-3d-frame" class="photo-3d-frame">
             <img id="photo-3d-img" src="${photo.fullUrl || photo.tinyUrl}" alt="3D Proof of delivery for ${escapeHtml(photo.orderId)}" />
-            <span class="gallery-3d-badge" aria-hidden="true">3D · Tilt to Inspect</span>
+            <span class="gallery-3d-badge" aria-hidden="true">3D — Tilt to Inspect</span>
           </div>
         </div>
         <div class="gallery-meta-row">
@@ -388,7 +388,7 @@ export function initPhotosView(rootEl) {
             </div>
             <p class="card-meta">${escapeHtml(photo.caption)}</p>
             <div class="gallery-meta-row">
-              <span>Full: ${formatBytes(photo.fullBytes)} · Tiny: ${formatBytes(photo.tinyBytes)}</span>
+              <span>Full ${formatBytes(photo.fullBytes)}, Tiny ${formatBytes(photo.tinyBytes)}</span>
               <button type="button" class="link-btn" data-toggle-variant="${escapeHtml(photo.id)}">
                 Show Tiny
               </button>
