@@ -1,13 +1,13 @@
 /**
  * Signal Ahead! — WebGL Depth-Based Diorama Parallax
- * Uses assets/hero-color.webp and assets/hero-depth.webp (1:1 aligned).
- * - White = near, Black = far (zero displacement on black exterior; never rendered).
- * - Displacement capped at 2.4% of image width.
- * - Depth-locked tunnel & tower overlays use identical per-frame displacement math.
+ * Supports any aspect ratio (e.g. 1:1 hero-color.webp or 4:3 route-color.webp)
+ * with 1:1 aligned grayscale depth maps (White = near, Black = far).
+ * - Displacement capped at MAX_DISPLACEMENT of image width.
+ * - Depth-locked static & dynamic overlays use identical per-frame displacement math.
  * - Supports pointer, device orientation tilt, idle drift, reduced motion, and static fallback.
  */
 
-const MAX_DISPLACEMENT = 0.024;
+const DEFAULT_MAX_DISPLACEMENT = 0.024;
 const DEPTH_SAMPLE_RES = 256;
 
 const VERTEX_SHADER_SRC = `
@@ -119,10 +119,18 @@ function createTexture(gl, image) {
   return tex;
 }
 
-export async function initHeroParallax(stageEl, interactionScopeEl = stageEl) {
+export async function initDepthDiorama(stageEl, options = {}) {
   if (!stageEl) return null;
 
-  const canvas = stageEl.querySelector('.hero-webgl-canvas');
+  const {
+    interactionScopeEl = stageEl,
+    colorSrc = 'assets/hero-color.webp',
+    depthSrc = 'assets/hero-depth.webp',
+    maxDisplacement = DEFAULT_MAX_DISPLACEMENT,
+    onFrame = null,
+  } = options;
+
+  const canvas = stageEl.querySelector('.hero-webgl-canvas, .diorama-webgl-canvas');
   const anchorNodes = stageEl.querySelectorAll('[data-depth-anchor]');
 
   const anchors = Array.from(anchorNodes).map((el) => ({
@@ -165,11 +173,11 @@ export async function initHeroParallax(stageEl, interactionScopeEl = stageEl) {
   let depthImg;
   try {
     [colorImg, depthImg] = await Promise.all([
-      loadImage('assets/hero-color.webp'),
-      loadImage('assets/hero-depth.webp'),
+      loadImage(colorSrc),
+      loadImage(depthSrc),
     ]);
   } catch (err) {
-    console.warn('[hero-parallax] Falling back to static image:', err);
+    console.warn('[depth-diorama] Falling back to static image:', err);
     return null;
   }
 
@@ -196,7 +204,7 @@ export async function initHeroParallax(stageEl, interactionScopeEl = stageEl) {
     });
 
   if (!gl) {
-    console.info('[hero-parallax] WebGL unavailable; using static image fallback.');
+    console.info('[depth-diorama] WebGL unavailable; using static image fallback.');
     return null;
   }
 
@@ -210,9 +218,14 @@ export async function initHeroParallax(stageEl, interactionScopeEl = stageEl) {
     if (!program) return false;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const targetSize = Math.round(Math.max(512, Math.min(1024, stageWidth * dpr)));
-    canvas.width = targetSize;
-    canvas.height = targetSize;
+    const aspect =
+      colorImg.naturalWidth > 0 && colorImg.naturalHeight > 0
+        ? colorImg.naturalHeight / colorImg.naturalWidth
+        : 1;
+    const targetWidth = Math.round(Math.max(512, Math.min(1200, stageWidth * dpr)));
+    const targetHeight = Math.round(targetWidth * aspect);
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
     gl.viewport(0, 0, canvas.width, canvas.height);
 
     const buffer = gl.createBuffer();
@@ -257,6 +270,8 @@ export async function initHeroParallax(stageEl, interactionScopeEl = stageEl) {
   let baseTiltY = null;
   let currentX = 0;
   let currentY = 0;
+  let lastOx = 0;
+  let lastOy = 0;
   const startTime = performance.now();
 
   const onPointerMove = (e) => {
@@ -357,16 +372,28 @@ export async function initHeroParallax(stageEl, interactionScopeEl = stageEl) {
       currentY += (targetY - currentY) * 0.075;
     }
 
-    const ox = currentX * MAX_DISPLACEMENT;
-    const oy = currentY * MAX_DISPLACEMENT;
+    lastOx = currentX * maxDisplacement;
+    lastOy = currentY * maxDisplacement;
 
     gl.useProgram(program);
-    gl.uniform2f(uOffsetLoc, ox, oy);
+    gl.uniform2f(uOffsetLoc, lastOx, lastOy);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
-    applyAnchorTransforms(ox, oy);
+    applyAnchorTransforms(lastOx, lastOy);
 
-    if (!reducedMotion) {
+    if (typeof onFrame === 'function') {
+      onFrame({
+        ox: lastOx,
+        oy: lastOy,
+        stageWidth,
+        stageHeight,
+        sampleDepth,
+        reducedMotion,
+        now,
+      });
+    }
+
+    if (!reducedMotion || typeof onFrame === 'function') {
       rafId = requestAnimationFrame(renderFrame);
     } else {
       rafId = null;
@@ -375,8 +402,9 @@ export async function initHeroParallax(stageEl, interactionScopeEl = stageEl) {
 
   const onReducedMotionChange = (e) => {
     reducedMotion = e.matches;
-    if (reducedMotion) {
+    if (reducedMotion && typeof onFrame !== 'function') {
       if (rafId) cancelAnimationFrame(rafId);
+      rafId = null;
       pointerX = 0;
       pointerY = 0;
       tiltX = 0;
@@ -409,19 +437,32 @@ export async function initHeroParallax(stageEl, interactionScopeEl = stageEl) {
   });
 
   // Render first frame cleanly, then reveal WebGL canvas over the static fallback
+  updateStageBounds();
   renderFrame(performance.now());
   stageEl.classList.add('is-webgl-ready');
 
-  return () => {
-    if (rafId) cancelAnimationFrame(rafId);
-    if (resizeObserver) resizeObserver.disconnect();
-    interactionScopeEl.removeEventListener('pointermove', onPointerMove);
-    interactionScopeEl.removeEventListener('pointerleave', onPointerReset);
-    interactionScopeEl.removeEventListener('pointerup', onPointerReset);
-    interactionScopeEl.removeEventListener('pointercancel', onPointerReset);
-    window.removeEventListener('deviceorientation', onDeviceOrientation);
-    window.removeEventListener('touchend', onOrientationGesture);
-    window.removeEventListener('click', onOrientationGesture);
-    reducedMotionQuery.removeEventListener('change', onReducedMotionChange);
+  return {
+    sampleDepth,
+    getOffset: () => ({ ox: lastOx, oy: lastOy, stageWidth, stageHeight }),
+    destroy: () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      if (resizeObserver) resizeObserver.disconnect();
+      interactionScopeEl.removeEventListener('pointermove', onPointerMove);
+      interactionScopeEl.removeEventListener('pointerleave', onPointerReset);
+      interactionScopeEl.removeEventListener('pointerup', onPointerReset);
+      interactionScopeEl.removeEventListener('pointercancel', onPointerReset);
+      window.removeEventListener('deviceorientation', onDeviceOrientation);
+      window.removeEventListener('touchend', onOrientationGesture);
+      window.removeEventListener('click', onOrientationGesture);
+      reducedMotionQuery.removeEventListener('change', onReducedMotionChange);
+    },
   };
+}
+
+export async function initHeroParallax(stageEl, interactionScopeEl = stageEl) {
+  return initDepthDiorama(stageEl, {
+    interactionScopeEl,
+    colorSrc: 'assets/hero-color.webp',
+    depthSrc: 'assets/hero-depth.webp',
+  });
 }

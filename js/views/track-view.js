@@ -1,9 +1,11 @@
 /**
  * Signal Ahead! — Track View (#track)
- * Interactive SVG paper-cut canyon route, live moving trucks, waybill lookup,
- * milestone journey timeline, and RBAC-aware delivery instructions editor.
+ * Interactive 3D depth-mapped Paper-Cut Canyon Route, 60fps smooth-moving trucks
+ * along a calibrated UV spline, waybill lookup, milestone journey timeline,
+ * and RBAC-aware delivery instructions editor.
  */
 
+import { initDepthDiorama } from '../hero-parallax.js';
 import { CAPABILITIES, can } from '../rbac.js';
 import {
   getState,
@@ -12,15 +14,78 @@ import {
   showToast,
   subscribe,
 } from '../state.js';
+import {
+  initWasmEngine,
+  wasmEvalTruckFrame,
+  wasmStepTruckProgress,
+} from '../wasm-engine.js';
 
 const POLL_MS = 3500;
 
 const CANYON_STOPS = [
-  { id: 'stop-1', name: 'Canyon North Hub', progress: 0.08, detail: 'Dispatch & manifests' },
-  { id: 'stop-2', name: 'Red Rock Hub', progress: 0.34, detail: 'Mid-gorge relay' },
-  { id: 'stop-3', name: 'Sector 4 Gate', progress: 0.65, detail: 'Dead-zone buffer (10–15s lead)' },
-  { id: 'stop-4', name: 'Mesa Ridge Sector 4', progress: 0.91, detail: 'Final drop zone' },
+  { id: 'stop-1', name: 'Canyon North Hub', progress: 0.08, detail: 'Dispatch & manifests', side: 'left' },
+  { id: 'stop-2', name: 'Red Rock Hub', progress: 0.34, detail: 'Mid-gorge relay', side: 'left' },
+  { id: 'stop-3', name: 'Sector 4 Gate', progress: 0.65, detail: 'Dead-zone buffer (10–15s lead)', side: 'bottom' },
+  { id: 'stop-4', name: 'Mesa Ridge Sector 4', progress: 0.91, detail: 'Final drop zone', side: 'bottom' },
 ];
+
+// Calibrated UV waypoints tracing the cream ribbon road in assets/route-color.webp
+const ROUTE_SPLINE_POINTS = [
+  { t: 0.0, u: 0.378, v: 0.728 },
+  { t: 0.08, u: 0.432, v: 0.688 },
+  { t: 0.16, u: 0.456, v: 0.635 },
+  { t: 0.25, u: 0.415, v: 0.580 },
+  { t: 0.34, u: 0.354, v: 0.525 },
+  { t: 0.42, u: 0.345, v: 0.460 },
+  { t: 0.49, u: 0.405, v: 0.435 },
+  { t: 0.56, u: 0.488, v: 0.478 },
+  { t: 0.62, u: 0.555, v: 0.532 },
+  { t: 0.66, u: 0.628, v: 0.542 },
+  { t: 0.71, u: 0.705, v: 0.506 },
+  { t: 0.75, u: 0.756, v: 0.462 },
+  { t: 0.82, u: 0.865, v: 0.340 },
+  { t: 0.86, u: 0.858, v: 0.285 },
+  { t: 0.91, u: 0.798, v: 0.228 },
+  { t: 1.0, u: 0.642, v: 0.132 },
+];
+
+function catmullRom(p0, p1, p2, p3, s) {
+  const s2 = s * s;
+  const s3 = s2 * s;
+  return (
+    0.5 *
+    (2 * p1 +
+      (-p0 + p2) * s +
+      (2 * p0 - 5 * p1 + 4 * p2 - p3) * s2 +
+      (-p0 + 3 * p1 - 3 * p2 + p3) * s3)
+  );
+}
+
+function sampleRouteSpline(progress) {
+  const p = Math.max(0, Math.min(1, progress));
+  let idx = 0;
+  while (idx < ROUTE_SPLINE_POINTS.length - 2 && p > ROUTE_SPLINE_POINTS[idx + 1].t) {
+    idx += 1;
+  }
+
+  const p0 = ROUTE_SPLINE_POINTS[Math.max(0, idx - 1)];
+  const p1 = ROUTE_SPLINE_POINTS[idx];
+  const p2 = ROUTE_SPLINE_POINTS[Math.min(ROUTE_SPLINE_POINTS.length - 1, idx + 1)];
+  const p3 = ROUTE_SPLINE_POINTS[Math.min(ROUTE_SPLINE_POINTS.length - 1, idx + 2)];
+
+  const span = Math.max(0.0001, p2.t - p1.t);
+  const localS = Math.max(0, Math.min(1, (p - p1.t) / span));
+
+  const u = catmullRom(p0.u, p1.u, p2.u, p3.u, localS);
+  const v = catmullRom(p0.v, p1.v, p2.v, p3.v, localS);
+
+  const du = p2.u - p1.u;
+  const dv = p2.v - p1.v;
+  const angleDeg = (Math.atan2(dv, du) * 180) / Math.PI;
+  const inTunnel = p >= 0.715 && p <= 0.805;
+
+  return { u, v, angleDeg, inTunnel };
+}
 
 function formatStatusLabel(status) {
   switch (status) {
@@ -51,6 +116,10 @@ export function initTrackView(rootEl) {
   let pollingActive = true;
   let pollTimer = null;
   let alertsEnabled = true;
+  let dioramaController = null;
+  let lastFrameTime = performance.now();
+  const visualProgress = new Map();
+  const truckNodes = new Map();
 
   rootEl.innerHTML = `
     <div class="section-stack">
@@ -64,7 +133,7 @@ export function initTrackView(rootEl) {
             </p>
           </div>
           <div class="toolbar-actions">
-            <button type="button" id="track-poll-toggle" class="btn btn-secondary btn-sm" aria-pressed="true">
+            <button type="button" id="track-poll-toggle" class="btn btn-secondary btn-sm">
               Pause Live Map
             </button>
             <button type="button" id="track-refresh-btn" class="btn btn-primary btn-sm">
@@ -89,12 +158,12 @@ export function initTrackView(rootEl) {
         <div id="track-quick-chips" class="chip-row" aria-label="Sample waybills"></div>
 
         <div class="track-layout">
-          <!-- Interactive SVG Paper-Cut Canyon Map -->
+          <!-- Interactive 3D Depth-Mapped Paper-Cut Canyon Route -->
           <div class="mini-card map-card">
             <div class="map-card-header">
               <div>
                 <h3 class="card-title">Paper-Cut Canyon Route</h3>
-                <p class="card-meta">Click any truck or hub pin to inspect live parcel telemetry</p>
+                <p class="card-meta">Move cursor over the 3D canyon or click any moving truck or hub pin</p>
               </div>
               <span class="status-pill status-pill--signal">
                 <span class="signal-dot" aria-hidden="true"></span>
@@ -103,69 +172,51 @@ export function initTrackView(rootEl) {
             </div>
 
             <div class="canyon-map-wrap">
-              <svg
-                id="canyon-route-svg"
-                class="canyon-map-svg"
-                viewBox="0 0 760 400"
-                role="img"
-                aria-label="Interactive canyon delivery route map showing four stops, Tunnel Sector 4, and moving trucks"
+              <div
+                id="route-diorama-stage"
+                class="route-diorama-stage"
+                role="region"
+                aria-label="Interactive 3D depth-mapped canyon delivery route showing four stops, Tunnel Sector 4, and moving trucks"
               >
-                <defs>
-                  <filter id="paperShadow" x="-10%" y="-10%" width="120%" height="125%">
-                    <feDropShadow dx="0" dy="6" stdDeviation="6" flood-opacity="0.12" />
-                  </filter>
-                </defs>
+                <div class="route-media-blend">
+                  <img
+                    class="route-fallback-img"
+                    src="assets/route-color.webp"
+                    width="1200"
+                    height="896"
+                    alt="3D paper-cut terracotta canyon delivery route diorama"
+                  />
+                  <canvas class="diorama-webgl-canvas" aria-hidden="true"></canvas>
+                </div>
 
-                <!-- Layered Paper-Cut Canyon Terraces -->
-                <path
-                  class="map-layer-1"
-                  d="M0,70 Q180,25 360,82 T760,54 L760,400 L0,400 Z"
-                  filter="url(#paperShadow)"
-                />
-                <path
-                  class="map-layer-2"
-                  d="M0,145 Q210,95 400,152 T760,126 L760,400 L0,400 Z"
-                  filter="url(#paperShadow)"
-                />
-                <path
-                  class="map-layer-3"
-                  d="M0,235 Q190,192 430,248 T760,210 L760,400 L0,400 Z"
-                  filter="url(#paperShadow)"
-                />
-                <path
-                  class="map-layer-4"
-                  d="M0,315 Q250,285 490,332 T760,295 L760,400 L0,400 Z"
-                />
+                <!-- Depth-locked Tunnel Sector 4 mouth glow -->
+                <div
+                  class="route-tunnel-glow"
+                  data-depth-anchor
+                  data-u="0.742"
+                  data-v="0.442"
+                  aria-hidden="true"
+                ></div>
 
-                <!-- Tunnel Sector 4 Dead-Zone Highlight -->
-                <g class="map-tunnel-zone" transform="translate(470, 118)">
-                  <rect x="-56" y="-26" width="112" height="58" rx="22" class="map-tunnel-halo" />
-                  <path d="M-38,24 L-38,-2 A38,32 0 0,1 38,-2 L38,24 Z" class="map-tunnel-arch" />
-                  <text x="0" y="-34" text-anchor="middle" class="map-zone-label">Tunnel Sector 4</text>
-                </g>
+                <!-- Depth-locked Relay Tower pulsing signal beacon -->
+                <div
+                  class="route-tower-beacon"
+                  data-depth-anchor
+                  data-u="0.718"
+                  data-v="0.212"
+                  aria-hidden="true"
+                >
+                  <svg class="beacon-svg" viewBox="0 0 80 80">
+                    <circle class="beacon-halo" cx="40" cy="40" r="14"></circle>
+                    <circle class="beacon-ring" cx="40" cy="40" r="15"></circle>
+                    <circle class="beacon-ring beacon-ring--delayed" cx="40" cy="40" r="15"></circle>
+                    <circle class="beacon-core" cx="40" cy="40" r="4.5"></circle>
+                  </svg>
+                </div>
 
-                <!-- Canyon Highway Track -->
-                <path
-                  id="canyon-road-casing"
-                  class="map-road-casing"
-                  d="M 65 295 C 165 290, 200 185, 295 190 C 385 195, 415 125, 495 130 C 575 135, 610 245, 695 232"
-                  fill="none"
-                />
-                <path
-                  id="canyon-road-path"
-                  class="map-road-surface"
-                  d="M 65 295 C 165 290, 200 185, 295 190 C 385 195, 415 125, 495 130 C 575 135, 610 245, 695 232"
-                  fill="none"
-                />
-                <path
-                  class="map-road-centerline"
-                  d="M 65 295 C 165 290, 200 185, 295 190 C 385 195, 415 125, 495 130 C 575 135, 610 245, 695 232"
-                  fill="none"
-                />
-
-                <g id="map-stops-layer"></g>
-                <g id="map-trucks-layer"></g>
-              </svg>
+                <div id="route-stops-layer" class="route-overlay-layer"></div>
+                <div id="route-trucks-layer" class="route-overlay-layer"></div>
+              </div>
             </div>
 
             <div id="track-fleet-cards" class="fleet-mini-grid"></div>
@@ -188,42 +239,96 @@ export function initTrackView(rootEl) {
   const pollToggleBtn = rootEl.querySelector('#track-poll-toggle');
   const refreshBtn = rootEl.querySelector('#track-refresh-btn');
   const chipsEl = rootEl.querySelector('#track-quick-chips');
-  const roadPath = rootEl.querySelector('#canyon-road-path');
-  const stopsLayer = rootEl.querySelector('#map-stops-layer');
-  const trucksLayer = rootEl.querySelector('#map-trucks-layer');
+  const routeStageEl = rootEl.querySelector('#route-diorama-stage');
+  const stopsLayer = rootEl.querySelector('#route-stops-layer');
+  const trucksLayer = rootEl.querySelector('#route-trucks-layer');
   const fleetCardsEl = rootEl.querySelector('#track-fleet-cards');
   const detailEl = rootEl.querySelector('#track-parcel-detail');
 
-  function getPointAt(progress) {
-    if (!roadPath || typeof roadPath.getTotalLength !== 'function') {
-      return { x: 80 + progress * 600, y: 200 };
+  function jsEvalFallback(progress, depth, ox, oy, stageWidth, stageHeight) {
+    const { u, v, angleDeg } = sampleRouteSpline(progress);
+    return {
+      u,
+      v,
+      angleDeg,
+      inTunnel: progress >= 0.725 && progress <= 0.818,
+      px: u * stageWidth + ox * depth * stageWidth,
+      py: v * stageHeight + oy * depth * stageHeight,
+    };
+  }
+
+  function positionTruckNode(el, truck, progress, ox, oy, stageWidth, stageHeight, sampleDepth) {
+    const { u, v } = sampleRouteSpline(progress);
+    const depth = sampleDepth ? sampleDepth(u, v) : 0.45;
+    const frame = wasmEvalTruckFrame(
+      progress,
+      depth,
+      ox,
+      oy,
+      stageWidth,
+      stageHeight,
+      jsEvalFallback
+    );
+
+    el.style.transform = `translate3d(${frame.px.toFixed(2)}px, ${frame.py.toFixed(2)}px, 0) translate(-50%, -62%)`;
+    el.classList.toggle('is-in-tunnel', frame.inTunnel);
+
+    const rig = el.querySelector('.route-truck-rig');
+    if (rig) {
+      const flipX = Math.cos((frame.angleDeg * Math.PI) / 180) < -0.15 ? -1 : 1;
+      const tilt = Math.max(-14, Math.min(14, frame.angleDeg * 0.16));
+      rig.style.transform = `scaleX(${flipX}) rotate(${tilt.toFixed(1)}deg)`;
     }
-    const total = roadPath.getTotalLength();
-    const clamped = Math.max(0, Math.min(1, progress));
-    return roadPath.getPointAtLength(total * clamped);
   }
 
   function renderStops() {
     if (!stopsLayer) return;
     stopsLayer.innerHTML = CANYON_STOPS.map((stop) => {
-      const pt = getPointAt(stop.progress);
+      const { u, v } = sampleRouteSpline(stop.progress);
       return `
-        <g class="map-stop-pin" transform="translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})">
-          <circle r="11" class="map-stop-ring" />
-          <circle r="5" class="map-stop-dot" />
-          <text y="24" text-anchor="middle" class="map-stop-label">${escapeHtml(stop.name)}</text>
-        </g>
+        <button
+          type="button"
+          class="route-stop-pin"
+          style="left: ${(u * 100).toFixed(2)}%; top: ${(v * 100).toFixed(2)}%;"
+          data-depth-anchor
+          data-u="${u.toFixed(4)}"
+          data-v="${v.toFixed(4)}"
+          data-label-side="${escapeHtml(stop.side || 'bottom')}"
+          data-stop-id="${escapeHtml(stop.id)}"
+          aria-label="${escapeHtml(stop.name)} — ${escapeHtml(stop.detail)}"
+        >
+          <span class="route-stop-dot" aria-hidden="true"></span>
+          <span class="route-stop-label">${escapeHtml(stop.name)}</span>
+        </button>
       `;
     }).join('');
+
+    for (const btn of stopsLayer.querySelectorAll('[data-stop-id]')) {
+      btn.addEventListener('click', () => {
+        const stopId = btn.getAttribute('data-stop-id');
+        const stop = CANYON_STOPS.find((s) => s.id === stopId);
+        if (stop) {
+          showToast(`${stop.name} · ${stop.detail}`, 'info');
+        }
+      });
+    }
+  }
+
+  function syncTruckTargets() {
+    for (const truck of trucks) {
+      if (!visualProgress.has(truck.id)) {
+        visualProgress.set(truck.id, truck.progress);
+      }
+    }
   }
 
   function renderMapTrucks() {
     if (!trucksLayer) return;
+    syncTruckTargets();
     const { selectedTruckId } = getState();
 
     trucksLayer.innerHTML = trucks
       .map((truck) => {
-        const pt = getPointAt(truck.progress);
         const isSelected = truck.id === selectedTruckId;
         const statusClass =
           truck.status === 'approaching-tunnel'
@@ -233,36 +338,51 @@ export function initTrackView(rootEl) {
               : 'is-steady';
 
         return `
-          <g
-            class="map-truck-marker ${statusClass} ${isSelected ? 'is-selected' : ''}"
-            transform="translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})"
-            role="button"
-            tabindex="0"
+          <button
+            type="button"
+            class="route-truck-marker ${statusClass} ${isSelected ? 'is-selected' : ''}"
             data-truck-select="${escapeHtml(truck.id)}"
-            aria-label="Select ${escapeHtml(truck.id)} carrying ${escapeHtml(truck.activeOrderId)}"
+            aria-label="Select ${escapeHtml(truck.id)} carrying ${escapeHtml(truck.activeOrderId)} (${escapeHtml(formatStatusLabel(truck.status))})"
           >
-            <circle r="${isSelected ? 22 : 17}" class="truck-halo" />
-            <rect x="-15" y="-11" width="30" height="22" rx="8" class="truck-pill" />
-            <text y="4" text-anchor="middle" class="truck-code">${escapeHtml(truck.id.replace('TRK-', 'T'))}</text>
-          </g>
+            <span class="route-truck-halo" aria-hidden="true"></span>
+            <span class="route-truck-tag">${escapeHtml(truck.id.replace('TRK-', 'T'))}</span>
+            <span class="route-truck-rig" aria-hidden="true">
+              <svg class="route-truck-3d" viewBox="0 0 44 30" width="38" height="26">
+                <ellipse cx="22" cy="25" rx="16" ry="4" fill="rgba(15,23,42,0.22)" />
+                <polygon points="6,14 23,7 34,12 17,19" fill="#FFFDF8" stroke="#D8C3AE" stroke-width="0.9" />
+                <polygon points="6,14 17,19 17,24 6,19" fill="#F2DEC9" />
+                <polygon points="17,19 34,12 34,18 17,24" fill="#E3C3A5" />
+                <polygon points="27,13 35,10 40,14 32,17" class="truck-cab-roof" />
+                <polygon points="32,17 40,14 40,20 32,23" class="truck-cab-side" />
+                <polygon points="27,13 32,17 32,23 27,19" class="truck-cab-front" />
+                <circle cx="14" cy="23" r="2.6" fill="#0F172A" />
+                <circle cx="31" cy="22" r="2.6" fill="#0F172A" />
+              </svg>
+            </span>
+          </button>
         `;
       })
       .join('');
 
+    truckNodes.clear();
+    const stageWidth = routeStageEl?.clientWidth || 720;
+    const stageHeight = routeStageEl?.clientHeight || 538;
+    const offset = dioramaController?.getOffset?.() || { ox: 0, oy: 0 };
+    const sampleDepth = dioramaController?.sampleDepth || null;
+
     for (const marker of trucksLayer.querySelectorAll('[data-truck-select]')) {
-      const selectFn = () => {
-        const id = marker.getAttribute('data-truck-select');
-        const found = trucks.find((t) => t.id === id);
-        if (found) {
-          setSelectedTruck(found.id);
-          if (found.activeOrderId) setSelectedOrder(found.activeOrderId);
-        }
-      };
-      marker.addEventListener('click', selectFn);
-      marker.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          selectFn();
+      const id = marker.getAttribute('data-truck-select');
+      const truck = trucks.find((t) => t.id === id);
+      if (truck) {
+        truckNodes.set(id, marker);
+        const prog = visualProgress.get(id) ?? truck.progress;
+        positionTruckNode(marker, truck, prog, offset.ox, offset.oy, stageWidth, stageHeight, sampleDepth);
+      }
+
+      marker.addEventListener('click', () => {
+        if (truck) {
+          setSelectedTruck(truck.id);
+          if (truck.activeOrderId) setSelectedOrder(truck.activeOrderId);
         }
       });
     }
@@ -537,11 +657,63 @@ export function initTrackView(rootEl) {
     }
   });
 
+  function updateMovingTrucks({ ox, oy, stageWidth, stageHeight, sampleDepth, reducedMotion, now }) {
+    const dt = Math.min(0.1, Math.max(0, (now - lastFrameTime) / 1000));
+    lastFrameTime = now;
+
+    for (const truck of trucks) {
+      const node = truckNodes.get(truck.id);
+      if (!node) continue;
+
+      let current = visualProgress.get(truck.id) ?? truck.progress;
+      const target = truck.progress;
+
+      if (reducedMotion) {
+        current = target;
+      } else {
+        current = wasmStepTruckProgress(
+          current,
+          target,
+          truck.speedKmh || 58,
+          dt,
+          !pollingActive
+        );
+      }
+
+      visualProgress.set(truck.id, current);
+      positionTruckNode(node, truck, current, ox, oy, stageWidth, stageHeight, sampleDepth);
+    }
+  }
+
+  let fallbackRafId = null;
+  function startFallbackTruckLoop() {
+    if (fallbackRafId) return;
+    const tick = (now) => {
+      if (dioramaController) {
+        fallbackRafId = null;
+        return;
+      }
+      if (getState().route === 'track' && routeStageEl) {
+        updateMovingTrucks({
+          ox: 0,
+          oy: 0,
+          stageWidth: routeStageEl.clientWidth || 720,
+          stageHeight: routeStageEl.clientHeight || 538,
+          sampleDepth: null,
+          reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+          now,
+        });
+      }
+      fallbackRafId = requestAnimationFrame(tick);
+    };
+    fallbackRafId = requestAnimationFrame(tick);
+  }
+
   pollToggleBtn?.addEventListener('click', () => {
     pollingActive = !pollingActive;
-    pollToggleBtn.setAttribute('aria-pressed', String(pollingActive));
     pollToggleBtn.textContent = pollingActive ? 'Pause Live Map' : 'Resume Live Map';
     if (pollingActive) {
+      lastFrameTime = performance.now();
       schedulePoll();
     } else if (pollTimer) {
       clearTimeout(pollTimer);
@@ -568,9 +740,25 @@ export function initTrackView(rootEl) {
     }
   });
 
+  initWasmEngine();
   renderStops();
   fetchTrackingData();
   schedulePoll();
+
+  if (routeStageEl) {
+    initDepthDiorama(routeStageEl, {
+      interactionScopeEl: routeStageEl,
+      colorSrc: 'assets/route-color.webp',
+      depthSrc: 'assets/route-depth.webp',
+      maxDisplacement: 0.02,
+      onFrame: updateMovingTrucks,
+    }).then((ctrl) => {
+      dioramaController = ctrl;
+      if (!ctrl) {
+        startFallbackTruckLoop();
+      }
+    });
+  }
 
   return {
     refresh: fetchTrackingData,

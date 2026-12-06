@@ -5,6 +5,7 @@ Thumbs.db
 .idea/
 node_modules/
 dist/
+rust-engine/target/
 .firebase/
 firebase-debug.log
 

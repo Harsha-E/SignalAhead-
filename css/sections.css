@@ -645,112 +645,266 @@
 .canyon-map-wrap {
   border-radius: var(--radius-card);
   overflow: hidden;
-  background: var(--color-bg);
+  background: radial-gradient(circle at 55% 48%, var(--color-surface) 0%, var(--color-bg) 82%);
   border: 1px solid var(--color-border-subtle);
 }
 
-.canyon-map-svg {
+.route-diorama-stage {
+  position: relative;
   width: 100%;
-  height: auto;
+  aspect-ratio: 1200 / 896;
+  isolation: isolate;
+  touch-action: pan-y;
 }
 
-.map-layer-1 { fill: var(--color-sand-layer-1); }
-.map-layer-2 { fill: var(--color-sand-layer-2); }
-.map-layer-3 { fill: var(--color-sand-layer-3); }
-.map-layer-4 { fill: var(--color-sand-layer-4); }
-
-.map-tunnel-halo {
-  fill: var(--signal-soft);
-  stroke: var(--signal-color);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 3;
+.route-media-blend {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: multiply;
 }
 
-.map-tunnel-arch {
-  fill: var(--color-terracotta-deep);
+.route-fallback-img,
+.diorama-webgl-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
 }
 
-.map-zone-label {
-  font-family: var(--font-heading);
-  font-size: 12px;
-  font-weight: 800;
-  fill: var(--color-text-primary);
+.route-fallback-img {
+  opacity: 1;
+  transition: opacity var(--duration-base) var(--ease-out);
 }
 
-.map-road-casing {
-  stroke: var(--color-road-edge);
-  stroke-width: 24;
-  stroke-linecap: round;
+.diorama-webgl-canvas {
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-out);
 }
 
-.map-road-surface {
-  stroke: var(--color-road-cream);
-  stroke-width: 16;
-  stroke-linecap: round;
+.route-diorama-stage.is-webgl-ready .diorama-webgl-canvas {
+  opacity: 1;
 }
 
-.map-road-centerline {
-  stroke: var(--color-terracotta);
-  stroke-width: 2;
-  stroke-dasharray: 8 8;
-  opacity: 0.55;
+.route-diorama-stage.is-webgl-ready .route-fallback-img {
+  opacity: 0;
 }
 
-.map-stop-ring {
-  fill: var(--color-surface);
-  stroke: var(--color-terracotta-dark);
-  stroke-width: 2.5;
+.route-tunnel-glow {
+  position: absolute;
+  left: 74.2%;
+  top: 44.2%;
+  width: 18%;
+  height: 22%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  border-radius: var(--radius-pill);
+  background: radial-gradient(
+    circle at 50% 50%,
+    var(--signal-glow) 0%,
+    var(--signal-soft) 45%,
+    transparent 74%
+  );
+  mix-blend-mode: screen;
+  opacity: 0.72;
+  will-change: transform, opacity;
+  transition: background var(--duration-base) var(--ease-out);
 }
 
-.map-stop-dot {
-  fill: var(--color-terracotta-dark);
+@media (prefers-reduced-motion: no-preference) {
+  .route-tunnel-glow {
+    animation: tunnelPulse 4.2s ease-in-out infinite;
+  }
 }
 
-.map-stop-label {
-  font-family: var(--font-heading);
-  font-size: 11px;
-  font-weight: 700;
-  fill: var(--color-text-primary);
+.route-tower-beacon {
+  position: absolute;
+  left: 71.8%;
+  top: 21.2%;
+  width: 11%;
+  height: 14%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  will-change: transform;
 }
 
-.map-truck-marker {
+.route-overlay-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.route-stop-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
+  z-index: 2;
+  will-change: transform;
 }
 
-.truck-halo {
-  fill: var(--color-cobalt-soft);
-  transition: fill var(--duration-base) var(--ease-out);
+.route-stop-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-terracotta-dark);
+  border: 3px solid var(--color-surface);
+  box-shadow: var(--shadow-pill);
+  transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
 }
 
-.map-truck-marker.is-tunnel .truck-halo {
-  fill: var(--signal-soft);
+.route-stop-pin:hover .route-stop-dot,
+.route-stop-pin:focus-visible .route-stop-dot {
+  transform: scale(1.22);
+  background: var(--color-cobalt);
 }
 
-.truck-pill {
-  fill: var(--color-cobalt);
-  stroke: var(--color-surface);
-  stroke-width: 2.2;
-}
-
-.map-truck-marker.is-tunnel .truck-pill {
-  fill: var(--color-terracotta-dark);
-}
-
-.map-truck-marker.is-near-drop .truck-pill {
-  fill: var(--color-teal-deep);
-}
-
-.map-truck-marker.is-selected .truck-pill {
-  stroke: var(--color-amber);
-  stroke-width: 3;
-}
-
-.truck-code {
+.route-stop-label {
+  padding: 0.16rem 0.48rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 253, 249, 0.94);
+  border: 1px solid var(--color-border-card);
+  box-shadow: var(--shadow-pill);
   font-family: var(--font-heading);
-  font-size: 10px;
+  font-size: 0.64rem;
   font-weight: 800;
-  fill: var(--color-ink-inverse);
+  line-height: 1.2;
+  color: var(--color-text-primary);
+  white-space: nowrap;
 }
+
+.route-stop-pin[data-label-side="left"] .route-stop-label {
+  transform: translate(-76%, -22px);
+}
+
+.route-stop-pin[data-label-side="bottom"] .route-stop-label {
+  transform: translateY(10px);
+}
+
+.route-truck-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  z-index: 3;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  will-change: transform, opacity;
+  transition: opacity 280ms var(--ease-out);
+}
+
+.route-truck-marker.is-selected {
+  z-index: 5;
+}
+
+.route-truck-marker.is-in-tunnel {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.route-truck-halo {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  width: 40px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  transform: translate(-50%, -50%);
+  background: var(--color-cobalt-soft);
+  transition: background-color var(--duration-base) var(--ease-out), transform var(--duration-fast) var(--ease-out);
+}
+
+.route-truck-marker.is-tunnel .route-truck-halo {
+  background: var(--signal-soft);
+}
+
+.route-truck-marker.is-selected .route-truck-halo {
+  width: 48px;
+  height: 32px;
+  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.72);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .route-truck-marker.is-tunnel .route-truck-halo,
+  .route-truck-marker.is-selected .route-truck-halo {
+    animation: truckHaloPulse 2.2s ease-out infinite;
+  }
+}
+
+@keyframes truckHaloPulse {
+  0% { transform: translate(-50%, -50%) scale(0.92); opacity: 0.85; }
+  70% { transform: translate(-50%, -50%) scale(1.28); opacity: 0.25; }
+  100% { transform: translate(-50%, -50%) scale(0.92); opacity: 0.85; }
+}
+
+.route-truck-tag {
+  position: relative;
+  padding: 0.14rem 0.42rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-cobalt);
+  border: 1.5px solid var(--color-surface);
+  box-shadow: var(--shadow-pill);
+  color: var(--color-ink-inverse);
+  font-family: var(--font-heading);
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.route-truck-marker.is-tunnel .route-truck-tag {
+  background: var(--color-terracotta-dark);
+}
+
+.route-truck-marker.is-near-drop .route-truck-tag {
+  background: var(--color-teal-deep);
+}
+
+.route-truck-marker.is-selected .route-truck-tag {
+  border-color: var(--color-amber);
+}
+
+.route-truck-rig {
+  position: relative;
+  display: inline-flex;
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.route-truck-marker:hover .route-truck-rig {
+  filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.22));
+}
+
+.route-truck-3d {
+  display: block;
+}
+
+.truck-cab-roof { fill: #4A87F5; }
+.truck-cab-front { fill: var(--color-cobalt); }
+.truck-cab-side { fill: #1248B5; }
+
+.route-truck-marker.is-tunnel .truck-cab-roof { fill: var(--color-terracotta); }
+.route-truck-marker.is-tunnel .truck-cab-front { fill: var(--color-terracotta-dark); }
+.route-truck-marker.is-tunnel .truck-cab-side { fill: var(--color-terracotta-deep); }
+
+.route-truck-marker.is-near-drop .truck-cab-roof { fill: var(--color-teal); }
+.route-truck-marker.is-near-drop .truck-cab-front { fill: var(--color-teal-deep); }
+.route-truck-marker.is-near-drop .truck-cab-side { fill: #0B554F; }
 
 .fleet-mini-grid {
   display: grid;
@@ -1259,36 +1413,92 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: var(--space-4);
+  perspective: 1100px;
 }
 
 .gallery-item {
+  position: relative;
   border-radius: var(--radius-card-sm);
   border: 1px solid var(--color-border-card);
-  overflow: hidden;
   background: var(--color-surface-muted);
   display: grid;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
+  transition: transform 180ms var(--ease-out), box-shadow 220ms var(--ease-out);
+  will-change: transform;
+  box-shadow: var(--shadow-card);
+}
+
+.gallery-item:hover {
+  box-shadow: var(--shadow-modal);
 }
 
 .gallery-img-wrap {
-  height: 145px;
+  position: relative;
+  height: 152px;
+  border-radius: var(--radius-card-sm) var(--radius-card-sm) 0 0;
   background: var(--color-bg);
   overflow: hidden;
+  transform-style: preserve-3d;
+  cursor: pointer;
+}
+
+.gallery-img-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--sheen-x, 50%) var(--sheen-y, 50%),
+    rgba(255, 255, 255, 0.34) 0%,
+    transparent 62%
+  );
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+}
+
+.gallery-item:hover .gallery-img-wrap::after {
+  opacity: 1;
 }
 
 .gallery-img-wrap img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transform: scale(1.04);
+  transition: transform 240ms var(--ease-out);
+}
+
+.gallery-item:hover .gallery-img-wrap img {
+  transform: scale(1.08);
 }
 
 .gallery-img-wrap img.is-tiny-mode {
   image-rendering: pixelated;
 }
 
+.gallery-3d-badge {
+  position: absolute;
+  right: 0.55rem;
+  top: 0.55rem;
+  padding: 0.18rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 23, 42, 0.78);
+  color: var(--color-ink-inverse);
+  font-family: var(--font-heading);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  transform: translateZ(24px);
+  pointer-events: none;
+  box-shadow: var(--shadow-pill);
+}
+
 .gallery-body {
   padding: var(--space-3);
   display: grid;
   gap: var(--space-2);
+  transform: translateZ(12px);
 }
 
 .gallery-meta-row {
@@ -1298,6 +1508,62 @@
   gap: var(--space-2);
   font-size: 0.76rem;
   color: var(--color-text-secondary);
+}
+
+.photo-3d-dialog {
+  border: 0;
+  padding: 0;
+  border-radius: var(--radius-card-lg);
+  background: transparent;
+  max-width: min(640px, 92vw);
+  width: 100%;
+  margin: auto;
+  overflow: visible;
+}
+
+.photo-3d-dialog::backdrop {
+  background: var(--color-backdrop);
+  backdrop-filter: blur(6px);
+}
+
+.photo-3d-modal-card {
+  padding: var(--space-6);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.photo-3d-stage {
+  perspective: 1000px;
+}
+
+.photo-3d-frame {
+  position: relative;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-modal);
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
+  transition: transform 160ms var(--ease-out);
+}
+
+.photo-3d-frame img {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: cover;
+}
+
+.photo-3d-frame img.is-tiny-mode {
+  image-rendering: pixelated;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-item,
+  .photo-3d-frame {
+    transform: none !important;
+  }
 }
 
 /* ==========================================================================

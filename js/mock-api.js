@@ -28,31 +28,87 @@ function createSamplePhotoDataUrl(label, accentColor, width = 480, height = 320)
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
 
-  // Warm paper-cut parcel porch illustration for seeded POD photos
-  ctx.fillStyle = '#FFF8F1';
+  // 3D isometric paper-cut porch & parcel diorama for seeded POD photos
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+  bgGrad.addColorStop(0, '#FFFDF9');
+  bgGrad.addColorStop(1, '#F7DEC9');
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, width, height);
 
-  ctx.fillStyle = '#F7DEC9';
-  ctx.fillRect(0, height * 0.68, width, height * 0.32);
-
-  ctx.fillStyle = '#E8895A';
+  // Terraced paper-cut porch floor
+  ctx.fillStyle = '#F0C4A1';
   ctx.beginPath();
-  ctx.moveTo(width * 0.25, height * 0.72);
-  ctx.lineTo(width * 0.75, height * 0.72);
-  ctx.lineTo(width * 0.75, height * 0.34);
-  ctx.lineTo(width * 0.25, height * 0.34);
+  ctx.moveTo(0, height * 0.62);
+  ctx.lineTo(width, height * 0.56);
+  ctx.lineTo(width, height);
+  ctx.lineTo(0, height);
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(width * 0.34, height * 0.42, width * 0.32, height * 0.16);
+  ctx.fillStyle = '#E3A076';
+  ctx.beginPath();
+  ctx.moveTo(0, height * 0.74);
+  ctx.lineTo(width, height * 0.68);
+  ctx.lineTo(width, height);
+  ctx.lineTo(0, height);
+  ctx.closePath();
+  ctx.fill();
 
+  // Soft isometric cast shadow under parcel cube
+  const cx = width * 0.5;
+  const cy = height * 0.56;
+  const s = width * 0.16;
+  ctx.fillStyle = 'rgba(140, 56, 26, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse(cx + s * 0.12, cy + s * 0.88, s * 1.15, s * 0.36, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 3D Isometric Parcel Cube: Top face
+  ctx.fillStyle = '#FFFDF8';
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - s * 0.9);
+  ctx.lineTo(cx + s, cy - s * 0.42);
+  ctx.lineTo(cx, cy + s * 0.08);
+  ctx.lineTo(cx - s, cy - s * 0.42);
+  ctx.closePath();
+  ctx.fill();
+
+  // Left shaded face
+  ctx.fillStyle = '#F2D8C0';
+  ctx.beginPath();
+  ctx.moveTo(cx - s, cy - s * 0.42);
+  ctx.lineTo(cx, cy + s * 0.08);
+  ctx.lineTo(cx, cy + s * 0.92);
+  ctx.lineTo(cx - s, cy + s * 0.42);
+  ctx.closePath();
+  ctx.fill();
+
+  // Right deeper shaded face
+  ctx.fillStyle = '#E0B48F';
+  ctx.beginPath();
+  ctx.moveTo(cx + s, cy - s * 0.42);
+  ctx.lineTo(cx, cy + s * 0.08);
+  ctx.lineTo(cx, cy + s * 0.92);
+  ctx.lineTo(cx + s, cy + s * 0.42);
+  ctx.closePath();
+  ctx.fill();
+
+  // Accent packing tape strip across top
   ctx.fillStyle = accentColor;
-  ctx.fillRect(width * 0.36, height * 0.45, width * 0.1, height * 0.04);
+  ctx.beginPath();
+  ctx.moveTo(cx - s * 0.34, cy - s * 0.58);
+  ctx.lineTo(cx + s * 0.62, cy - s * 0.12);
+  ctx.lineTo(cx + s * 0.38, cy);
+  ctx.lineTo(cx - s * 0.58, cy - s * 0.46);
+  ctx.closePath();
+  ctx.fill();
 
+  // Waybill tag pill
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(width * 0.07, height * 0.1, width * 0.36, height * 0.15);
   ctx.fillStyle = '#0F172A';
-  ctx.font = `700 ${Math.round(width * 0.045)}px sans-serif`;
-  ctx.fillText(label, width * 0.36, height * 0.55);
+  ctx.font = `700 ${Math.max(10, Math.round(width * 0.042))}px sans-serif`;
+  ctx.fillText(label, width * 0.1, height * 0.2);
 
   return canvas.toDataURL('image/webp', 0.84);
 }

@@ -6,7 +6,7 @@
  * persists them in IndexedDB so wake-ups preserve current adaptation state.
  */
 
-const CACHE_NAME = 'signal-ahead-shell-v16';
+const CACHE_NAME = 'signal-ahead-shell-v19';
 const SW_DB_NAME = 'signal_ahead_sw_meta';
 const SW_STORE = 'sw_state';
 
@@ -21,6 +21,7 @@ const SHELL_ASSETS = [
   './js/api-config.js',
   './js/rbac.js',
   './js/hero-parallax.js',
+  './js/wasm-engine.js',
   './js/mock-api.js',
   './js/p0-outbox.js',
   './js/views/auth-modal.js',
@@ -31,6 +32,8 @@ const SHELL_ASSETS = [
   './js/webpulse/pulse-scheduler.js',
   './js/webpulse/chaos-simulator.js',
   './assets/hero-low.webp',
+  './assets/route-low.webp',
+  './assets/canyon_engine.wasm',
   './assets/fonts/plus-jakarta-sans-700.woff2',
   './assets/fonts/plus-jakarta-sans-800.woff2',
 ];
@@ -139,13 +142,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Low-res hero fallback when WebPulse Mode is degraded or offline
-  if (url.pathname.endsWith('/assets/hero-color.webp')) {
+  // Low-res diorama fallback when WebPulse Mode is degraded or offline
+  const lowFallback = url.pathname.endsWith('/assets/hero-color.webp')
+    ? './assets/hero-low.webp'
+    : url.pathname.endsWith('/assets/route-color.webp')
+      ? './assets/route-low.webp'
+      : null;
+
+  if (lowFallback) {
     event.respondWith(
       (async () => {
         const state = await restoreSwState();
         if (state.mode === 'webpulse' && state.signal === 'degraded') {
-          const low = await caches.match('./assets/hero-low.webp');
+          const low = await caches.match(lowFallback);
           if (low) return low;
         }
         const cached = await caches.match(request);
@@ -167,16 +176,16 @@ self.addEventListener('fetch', (event) => {
           }
           return networkRes;
         } catch {
-          return (await caches.match('./assets/hero-low.webp')) || Response.error();
+          return (await caches.match(lowFallback)) || Response.error();
         }
       })()
     );
     return;
   }
 
-  // Network-first with offline cache fallback for HTML/CSS/JS so updates apply immediately
+  // Network-first with HTTP revalidation and offline cache fallback
   event.respondWith(
-    fetch(request)
+    fetch(request, { cache: 'no-cache' })
       .then((res) => {
         if (res.ok && request.method === 'GET') {
           const copy = res.clone();
