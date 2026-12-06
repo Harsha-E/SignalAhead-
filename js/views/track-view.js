@@ -61,6 +61,17 @@ function catmullRom(p0, p1, p2, p3, s) {
   );
 }
 
+function catmullRomDeriv(p0, p1, p2, p3, s) {
+  const s2 = s * s;
+  return (
+    0.5 *
+    (-p0 +
+      p2 +
+      2 * (2 * p0 - 5 * p1 + 4 * p2 - p3) * s +
+      3 * (-p0 + 3 * p1 - 3 * p2 + p3) * s2)
+  );
+}
+
 function sampleRouteSpline(progress) {
   const p = Math.max(0, Math.min(1, progress));
   let idx = 0;
@@ -79,10 +90,10 @@ function sampleRouteSpline(progress) {
   const u = catmullRom(p0.u, p1.u, p2.u, p3.u, localS);
   const v = catmullRom(p0.v, p1.v, p2.v, p3.v, localS);
 
-  const du = p2.u - p1.u;
-  const dv = p2.v - p1.v;
+  const du = catmullRomDeriv(p0.u, p1.u, p2.u, p3.u, localS);
+  const dv = catmullRomDeriv(p0.v, p1.v, p2.v, p3.v, localS);
   const angleDeg = (Math.atan2(dv, du) * 180) / Math.PI;
-  const inTunnel = p >= 0.715 && p <= 0.805;
+  const inTunnel = p >= 0.735 && p <= 0.812;
 
   return { u, v, angleDeg, inTunnel };
 }
@@ -246,12 +257,12 @@ export function initTrackView(rootEl) {
   const detailEl = rootEl.querySelector('#track-parcel-detail');
 
   function jsEvalFallback(progress, depth, ox, oy, stageWidth, stageHeight) {
-    const { u, v, angleDeg } = sampleRouteSpline(progress);
+    const { u, v, angleDeg, inTunnel } = sampleRouteSpline(progress);
     return {
       u,
       v,
       angleDeg,
-      inTunnel: progress >= 0.725 && progress <= 0.818,
+      inTunnel,
       px: u * stageWidth + ox * depth * stageWidth,
       py: v * stageHeight + oy * depth * stageHeight,
     };
@@ -275,9 +286,9 @@ export function initTrackView(rootEl) {
 
     const rig = el.querySelector('.route-truck-rig');
     if (rig) {
-      const flipX = Math.cos((frame.angleDeg * Math.PI) / 180) < -0.15 ? -1 : 1;
-      const tilt = Math.max(-14, Math.min(14, frame.angleDeg * 0.16));
-      rig.style.transform = `scaleX(${flipX}) rotate(${tilt.toFixed(1)}deg)`;
+      const deg = frame.angleDeg;
+      const flipY = Math.abs(deg) > 90 ? -1 : 1;
+      rig.style.transform = `rotate(${deg.toFixed(1)}deg) scaleY(${flipY})`;
     }
   }
 
@@ -347,16 +358,17 @@ export function initTrackView(rootEl) {
             <span class="route-truck-halo" aria-hidden="true"></span>
             <span class="route-truck-tag">${escapeHtml(truck.id.replace('TRK-', 'T'))}</span>
             <span class="route-truck-rig" aria-hidden="true">
-              <svg class="route-truck-3d" viewBox="0 0 44 30" width="38" height="26">
-                <ellipse cx="22" cy="25" rx="16" ry="4" fill="rgba(15,23,42,0.22)" />
-                <polygon points="6,14 23,7 34,12 17,19" fill="#FFFDF8" stroke="#D8C3AE" stroke-width="0.9" />
-                <polygon points="6,14 17,19 17,24 6,19" fill="#F2DEC9" />
-                <polygon points="17,19 34,12 34,18 17,24" fill="#E3C3A5" />
-                <polygon points="27,13 35,10 40,14 32,17" class="truck-cab-roof" />
-                <polygon points="32,17 40,14 40,20 32,23" class="truck-cab-side" />
-                <polygon points="27,13 32,17 32,23 27,19" class="truck-cab-front" />
-                <circle cx="14" cy="23" r="2.6" fill="#0F172A" />
-                <circle cx="31" cy="22" r="2.6" fill="#0F172A" />
+              <svg class="route-truck-3d" viewBox="0 0 46 26" width="38" height="22">
+                <ellipse cx="22" cy="19" rx="17" ry="5" fill="rgba(15,23,42,0.22)" />
+                <rect x="4" y="6" width="24" height="12" rx="2.5" fill="#FFFDF8" stroke="#D8C3AE" stroke-width="1" />
+                <rect x="6" y="8" width="20" height="4" rx="1" fill="#F2DEC9" />
+                <rect x="27" y="7" width="12" height="10" rx="2.5" class="truck-cab-front" />
+                <rect x="29" y="8.5" width="7" height="4" rx="1" class="truck-cab-roof" />
+                <rect x="36" y="9" width="2.5" height="6" rx="1" fill="#BAE6FD" />
+                <circle cx="11" cy="18" r="2.6" fill="#0F172A" />
+                <circle cx="33" cy="18" r="2.6" fill="#0F172A" />
+                <circle cx="39" cy="10" r="1.2" fill="#FACC15" />
+                <circle cx="39" cy="14" r="1.2" fill="#FACC15" />
               </svg>
             </span>
           </button>

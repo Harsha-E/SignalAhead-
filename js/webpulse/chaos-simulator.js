@@ -8,6 +8,7 @@
  */
 
 import { setChaosParameterProvider } from '../mock-api.js';
+import { auditOfflineCache, subscribeOfflineLogs } from '../offline-console.js';
 import {
   APP_MODES,
   SIGNAL_LABELS,
@@ -445,6 +446,17 @@ export function initTestNetworkAndHud(viewRootEl, hudRootEl) {
               </div>
             </div>
           </div>
+
+          <div class="mini-card offline-console-card">
+            <div class="map-card-header">
+              <div>
+                <h3 class="card-title">Offline Assets &amp; Sync Console</h3>
+                <p class="card-meta">Live Service Worker shell caching, Rust WASM loading, and P0/P2 queue processes (also logged to DevTools)</p>
+              </div>
+              <button type="button" id="tn-audit-cache-btn" class="btn btn-secondary btn-sm">Verify Offline Cache</button>
+            </div>
+            <div id="tn-offline-console" class="offline-console-log" role="log" aria-live="polite"></div>
+          </div>
         </div>
       </div>
     `;
@@ -478,6 +490,8 @@ export function initTestNetworkAndHud(viewRootEl, hudRootEl) {
   const rttCanvas = viewRootEl?.querySelector('#tn-rtt-canvas');
   const metricsGrid = viewRootEl?.querySelector('#tn-metrics-grid');
   const abResultsEl = viewRootEl?.querySelector('#tn-ab-results');
+  const offlineConsoleEl = viewRootEl?.querySelector('#tn-offline-console');
+  const auditCacheBtn = viewRootEl?.querySelector('#tn-audit-cache-btn');
   const runAbBtn = viewRootEl?.querySelector('#tn-run-ab-btn');
   const resetBtn = viewRootEl?.querySelector('#tn-reset-metrics-btn');
   const modeBtns = viewRootEl?.querySelectorAll('[data-mode-btn]') || [];
@@ -590,6 +604,29 @@ export function initTestNetworkAndHud(viewRootEl, hudRootEl) {
       runAbBtn.textContent = 'Run A/B Benchmark';
     }
   });
+
+  auditCacheBtn?.addEventListener('click', () => {
+    auditOfflineCache();
+  });
+
+  if (offlineConsoleEl) {
+    subscribeOfflineLogs((entries) => {
+      offlineConsoleEl.innerHTML = entries
+        .slice()
+        .reverse()
+        .map(
+          (entry) => `
+          <div class="console-line">
+            <span class="console-time">${escapeHtml(entry.time)}</span>
+            <span class="console-badge console-badge--${escapeHtml(entry.tag.toLowerCase())}">${escapeHtml(entry.tag)}</span>
+            <span class="console-target">${escapeHtml(entry.target)}</span>
+            ${entry.detail ? `<span class="console-detail">${escapeHtml(entry.detail)}</span>` : ''}
+          </div>
+        `
+        )
+        .join('');
+    });
+  }
 
   resetBtn?.addEventListener('click', () => {
     resetProbeMetrics();

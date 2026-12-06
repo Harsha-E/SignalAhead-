@@ -1569,6 +1569,63 @@
    Modal: Demo RBAC Portal Switcher
    ========================================================================== */
 
+.offline-console-card {
+  padding: var(--space-5);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.offline-console-log {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: var(--space-3);
+  border-radius: var(--radius-card-sm);
+  background: #0F172A;
+  color: #E2E8F0;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.console-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  line-height: 1.4;
+}
+
+.console-time {
+  color: #94A3B8;
+  font-variant-numeric: tabular-nums;
+}
+
+.console-badge {
+  padding: 0.1rem 0.44rem;
+  border-radius: 5px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #FFFFFF;
+}
+
+.console-badge--cached { background: #0F766E; }
+.console-badge--download { background: #1D63ED; }
+.console-badge--wasm { background: #7C3AED; }
+.console-badge--defer { background: #B45309; }
+.console-badge--offline { background: #B91C1C; }
+.console-badge--synced { background: #047857; }
+
+.console-target {
+  color: #F8FAFC;
+  font-weight: 700;
+}
+
+.console-detail {
+  color: #CBD5E1;
+}
+
 .modal-section {
   display: grid;
   gap: var(--space-3);

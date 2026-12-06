@@ -6,7 +6,7 @@
  * persists them in IndexedDB so wake-ups preserve current adaptation state.
  */
 
-const CACHE_NAME = 'signal-ahead-shell-v20';
+const CACHE_NAME = 'signal-ahead-shell-v21';
 const SW_DB_NAME = 'signal_ahead_sw_meta';
 const SW_STORE = 'sw_state';
 
@@ -21,6 +21,7 @@ const SHELL_ASSETS = [
   './js/api-config.js',
   './js/rbac.js',
   './js/hero-parallax.js',
+  './js/offline-console.js',
   './js/wasm-engine.js',
   './js/mock-api.js',
   './js/p0-outbox.js',
@@ -33,6 +34,9 @@ const SHELL_ASSETS = [
   './js/webpulse/chaos-simulator.js',
   './assets/hero-low.webp',
   './assets/route-low.webp',
+  './assets/pod-photo-1-tiny.webp',
+  './assets/pod-photo-2-tiny.webp',
+  './assets/pod-photo-3-tiny.webp',
   './assets/canyon_engine.wasm',
   './assets/fonts/plus-jakarta-sans-700.woff2',
   './assets/fonts/plus-jakarta-sans-800.woff2',
@@ -86,9 +90,24 @@ async function restoreSwState() {
   });
 }
 
+async function broadcastSwLog(tag, target, detail) {
+  try {
+    const allClients = await self.clients.matchAll({ includeUncontrolled: true });
+    for (const client of allClients) {
+      client.postMessage({ type: 'SW_LOG', tag, target, detail });
+    }
+  } catch {
+    // Ignore broadcast errors
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS)).then(() => self.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(SHELL_ASSETS))
+      .then(() => broadcastSwLog('DOWNLOAD', CACHE_NAME, `Precached ${SHELL_ASSETS.length} offline files`))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -100,6 +119,7 @@ self.addEventListener('activate', (event) => {
         Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
       )
       .then(() => restoreSwState())
+      .then(() => broadcastSwLog('SYNCED', 'Service Worker', `${CACHE_NAME} active`))
       .then(() => self.clients.claim())
   );
 });

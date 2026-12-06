@@ -9,6 +9,11 @@
 
 import { installMockApi } from './mock-api.js';
 import { initHeroParallax } from './hero-parallax.js';
+import {
+  auditOfflineCache,
+  initOfflineConsoleBridge,
+  logOfflineProcess,
+} from './offline-console.js';
 import { installP0AutoResume } from './p0-outbox.js';
 import {
   SIGNAL_LABELS,
@@ -138,14 +143,20 @@ async function registerServiceWorker() {
     const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
     if (reg.active) {
       syncServiceWorkerState();
+      auditOfflineCache();
     }
-    navigator.serviceWorker.ready.then(() => syncServiceWorkerState());
+    navigator.serviceWorker.ready.then(() => {
+      syncServiceWorkerState();
+      auditOfflineCache();
+    });
   } catch (err) {
-    console.warn('[sw] registration skipped:', err);
+    logOfflineProcess('OFFLINE', 'sw.js', err?.message || 'Registration skipped');
   }
 }
 
 function boot() {
+  initOfflineConsoleBridge();
+  logOfflineProcess('DOWNLOAD', 'Signal Ahead!', 'Booting WebPulse transport & 3D stages');
   // Strict Fetch Composition Order:
   // 1. Innermost mock transport for /api/*
   installMockApi();

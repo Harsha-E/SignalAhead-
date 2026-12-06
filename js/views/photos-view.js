@@ -446,12 +446,30 @@ export function initPhotosView(rootEl) {
 
   async function stageSamplePhoto() {
     const orderId = orderSelect?.value || 'SA-8401';
-    const canvas = generateSamplePodCanvas(orderId);
-    stagedUpload = await compressImageVariants(canvas);
-    if (captionInput && !captionInput.value.trim()) {
-      captionInput.value = `Porch drop capture for ${orderId}`;
+    const sampleSrc =
+      orderId === 'SA-8402'
+        ? 'assets/pod-photo-2.webp'
+        : orderId === 'SA-8403'
+          ? 'assets/pod-photo-3.webp'
+          : 'assets/pod-photo-1.webp';
+
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Sample photo load failed'));
+        el.src = sampleSrc;
+      });
+      stagedUpload = await compressImageVariants(img);
+    } catch {
+      const canvas = generateSamplePodCanvas(orderId);
+      stagedUpload = await compressImageVariants(canvas);
     }
-    uploadStatus = `Sample ready (${formatBytes(stagedUpload.fullBytes)} full / ${formatBytes(stagedUpload.tinyBytes)} tiny)`;
+
+    if (captionInput && !captionInput.value.trim()) {
+      captionInput.value = `Doorstep POD capture for ${orderId}`;
+    }
+    uploadStatus = `Photo ready (${formatBytes(stagedUpload.fullBytes)} full / ${formatBytes(stagedUpload.tinyBytes)} tiny)`;
     statusEl.textContent = uploadStatus;
     renderPreview();
   }

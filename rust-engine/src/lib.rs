@@ -53,6 +53,14 @@ fn catmull_rom(p0: f32, p1: f32, p2: f32, p3: f32, s: f32) -> f32 {
 }
 
 #[inline]
+fn catmull_rom_deriv(p0: f32, p1: f32, p2: f32, p3: f32, s: f32) -> f32 {
+    let s2 = s * s;
+    0.5 * ((-p0 + p2)
+        + 2.0 * (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * s
+        + 3.0 * (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * s2)
+}
+
+#[inline]
 fn atan2_approx(y: f32, x: f32) -> f32 {
     let abs_y = if y < 0.0 { -y } else { y } + 1e-10;
     let angle = if x >= 0.0 {
@@ -93,12 +101,12 @@ pub extern "C" fn eval_truck_frame(
     let u = catmull_rom(p0.u, p1.u, p2.u, p3.u, s);
     let v = catmull_rom(p0.v, p1.v, p2.v, p3.v, s);
 
-    let du = p2.u - p1.u;
-    let dv = p2.v - p1.v;
+    let du = catmull_rom_deriv(p0.u, p1.u, p2.u, p3.u, s);
+    let dv = catmull_rom_deriv(p0.v, p1.v, p2.v, p3.v, s);
     let angle_deg = atan2_approx(dv, du) * (180.0 / core::f32::consts::PI);
 
-    // Hide/dim inside Tunnel Sector 4 rock roof (0.725..0.818)
-    let in_tunnel = if p >= 0.725 && p <= 0.818 { 1.0 } else { 0.0 };
+    // Hide inside Tunnel Sector 4 rock arch (0.735..0.812) so truck drives under the tunnel
+    let in_tunnel = if p >= 0.735 && p <= 0.812 { 1.0 } else { 0.0 };
 
     let px = u * stage_w + ox * depth * stage_w;
     let py = v * stage_h + oy * depth * stage_h;

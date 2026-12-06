@@ -4,6 +4,8 @@
  * with an identical pure-JS fallback so zero visual quality is ever lost.
  */
 
+import { logOfflineProcess } from './offline-console.js';
+
 let wasmExports = null;
 let wasmOutView = null;
 let loadPromise = null;
@@ -14,6 +16,7 @@ export async function initWasmEngine() {
 
   loadPromise = (async () => {
     try {
+      logOfflineProcess('DOWNLOAD', 'assets/canyon_engine.wasm', 'Fetching Rust WASM binary');
       const response = await fetch('assets/canyon_engine.wasm');
       if (!response.ok) return false;
 
@@ -33,6 +36,7 @@ export async function initWasmEngine() {
       wasmExports = instance.exports;
       const ptr = wasmExports.out_ptr();
       wasmOutView = new Float32Array(wasmExports.memory.buffer, ptr, 8);
+      logOfflineProcess('WASM', 'canyon_engine.wasm', 'Rust 3D spline & tilt engine active');
       return true;
     } catch (err) {
       console.warn('[wasm-engine] Using JS fallback:', err);

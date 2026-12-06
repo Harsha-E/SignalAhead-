@@ -75,19 +75,19 @@ export function initOrdersView(rootEl) {
           <div class="form-grid-4">
             <label class="field-group">
               <span>Customer Name</span>
-              <input name="customer" class="pill-input" type="text" required placeholder="e.g. Jordan Rivera" />
+              <input name="customer" class="pill-input" type="text" required placeholder="e.g. Arjun Mehta" />
             </label>
             <label class="field-group">
               <span>Destination</span>
-              <input name="destination" class="pill-input" type="text" required placeholder="e.g. 92 Canyon Rim Ave" />
+              <input name="destination" class="pill-input" type="text" required placeholder="e.g. 24 Koramangala 4th Block, Bengaluru" />
             </label>
             <label class="field-group">
               <span>Assigned Truck</span>
               <select name="assignedTruck" class="pill-input">
-                <option value="TRK-04">TRK-04 (Maya Lin)</option>
-                <option value="TRK-01">TRK-01 (Carlos Vega)</option>
-                <option value="TRK-02">TRK-02 (Amina Patel)</option>
-                <option value="TRK-03">TRK-03 (Liam O’Connor)</option>
+                <option value="TRK-04">TRK-04 (Priya Nair)</option>
+                <option value="TRK-01">TRK-01 (Aarav Sharma)</option>
+                <option value="TRK-02">TRK-02 (Ananya Iyer)</option>
+                <option value="TRK-03">TRK-03 (Rohan Kulkarni)</option>
               </select>
             </label>
             <label class="field-group">
