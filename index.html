@@ -1,284 +1,266 @@
 <!DOCTYPE html>
-<html lang="en" data-signal="healthy" data-mode="webpulse" data-role="dispatcher">
+<html lang="en" data-signal="healthy" data-mode="webpulse">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Signal Ahead! — Predictive Delivery Tracking</title>
+  <title>Harsha — Signal Ahead! Case Study &amp; Interactive Mini-Player</title>
   <meta
     name="description"
-    content="Signal Ahead! — Predictive network-aware parcel and canyon fleet delivery tracking powered by WebPulse."
+    content="Minimal engineering showcase for Signal Ahead! (WebPulse): 10–15s predictive dead-zone resilience, Rust/WASM 2.5D canyon routing, and secret-free Cloudflare + Supabase persistence."
   />
   <link
     rel="icon"
     type="image/svg+xml"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%23FFF8F1'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23C2552D'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%2314B8A6'/%3E%3C/svg%3E"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230F172A'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%231D63ED'/%3E%3C/svg%3E"
   />
-  <link rel="preload" href="assets/hero-color.webp" as="image" type="image/webp" />
   <link rel="stylesheet" href="css/tokens.css" />
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/sections.css" />
+  <link rel="stylesheet" href="css/portfolio.css" />
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
-  <div id="signal-live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
-
-  <div class="app-shell">
-    <header class="site-header">
-      <nav class="nav-pill-bar" aria-label="Primary navigation">
-        <a href="#home" class="brand-link" aria-label="Signal Ahead! Home">
-          <span class="brand-mark-dot" aria-hidden="true"></span>
-          <span>Signal Ahead<span class="brand-bang" aria-hidden="true">!</span></span>
-        </a>
-
-        <ul class="nav-links" role="list">
-          <li><a class="nav-link is-active" href="#home" data-nav-route="home" aria-current="page">Home</a></li>
-          <li><a class="nav-link" href="#track" data-nav-route="track">Track</a></li>
-          <li><a class="nav-link" href="#orders" data-nav-route="orders">Orders</a></li>
-          <li><a class="nav-link" href="#photos" data-nav-route="photos">Photos</a></li>
-          <li><a class="nav-link" href="#test-network" data-nav-route="test-network">Test Network</a></li>
-        </ul>
-
-        <div class="nav-status-group">
-          <button
-            type="button"
-            id="nav-portal-btn"
-            class="portal-pill"
-            aria-label="Switch demo portal role"
-          >
-            <span class="portal-pill-dot" aria-hidden="true"></span>
-            <span id="nav-portal-label">Dispatcher Portal</span>
-          </button>
-
-          <a
-            href="#test-network"
-            class="signal-pill"
-            aria-label="Live network signal status"
-          >
-            <span class="signal-dot" aria-hidden="true"></span>
-            <span id="nav-signal-label">Healthy — Stable Link</span>
-          </a>
-        </div>
+  <div class="p-shell">
+    <header class="p-header">
+      <a href="#top" class="p-brand">
+        <span class="p-brand-mark" aria-hidden="true"></span>
+        <span>Project 01 — Signal Ahead! (WebPulse)</span>
+      </a>
+      <nav class="p-nav" aria-label="Showcase navigation">
+        <a href="#project-player" class="p-btn">Mini-Player</a>
+        <a href="#engineering-tabs" class="p-btn">Architecture &amp; Lab</a>
+        <a href="#case-study" class="p-btn">Case Study</a>
+        <a href="app.html" class="p-btn p-btn--primary">Open Full App</a>
       </nav>
     </header>
 
-    <main id="main-content" class="main-content">
-      <!-- =================================================================
-           HOME & HERO (Clean, Uncluttered Canyon Logistics & WebPulse)
-           ================================================================= -->
-      <section
-        id="view-home"
-        class="view-section is-active"
-        data-route="home"
-        aria-labelledby="hero-heading"
-      >
-        <div class="section-stack">
-          <div class="paper-card hero-frame">
-            <div class="hero-grid">
-              <div class="hero-copy">
-                <div class="hero-eyebrow-row">
-                  <span class="hero-badge">
-                    <span class="signal-dot" aria-hidden="true"></span>
-                    <span>Canyon Freight — Powered by WebPulse</span>
-                  </span>
-                </div>
-
-                <h1 id="hero-heading" class="hero-headline">
-                  See the Tunnel Before You're In It.
-                </h1>
-
-                <p class="hero-subtitle">
-                  Live parcel and truck tracking built for dead-zone corridors. WebPulse predicts
-                  connectivity drops 15 seconds ahead—pre-caching route maps, compressing delivery
-                  updates, and keeping drivers moving offline.
-                </p>
-
-                <form id="hero-waybill-form" class="hero-waybill-form" role="search" aria-label="Track a parcel">
-                  <label for="hero-waybill-input" class="sr-only">Enter Waybill ID</label>
-                  <input
-                    id="hero-waybill-input"
-                    class="hero-waybill-input"
-                    type="text"
-                    placeholder="Waybill ID (e.g. SA-8401)…"
-                    autocomplete="off"
-                  />
-                  <button type="submit" class="btn btn-primary btn-sm">Track Deliveries</button>
-                </form>
-
-                <div class="hero-quick-links">
-                  <span class="card-meta">Sample parcels:</span>
-                  <button type="button" class="waybill-chip" data-hero-track="SA-8401">SA-8401</button>
-                  <button type="button" class="waybill-chip" data-hero-track="SA-8402">SA-8402</button>
-                  <button type="button" class="waybill-chip" data-hero-track="SA-8403">SA-8403</button>
-                </div>
-              </div>
-
-              <div class="hero-visual-col">
-                <div
-                  id="hero-diorama-stage"
-                  class="hero-diorama-stage"
-                  role="img"
-                  aria-label="Paper-cut terracotta canyon diorama showing delivery truck TRK-04 approaching a glowing tunnel beneath a pulsing signal tower"
-                >
-                  <div class="hero-media-blend">
-                    <img
-                      class="hero-fallback-img"
-                      src="assets/hero-color.webp"
-                      width="1024"
-                      height="1024"
-                      alt="Paper-cut terracotta canyon delivery diorama"
-                    />
-                    <canvas class="hero-webgl-canvas" aria-hidden="true"></canvas>
-                  </div>
-
-                  <!-- Effect 1: Tunnel mouth subtle glow (depth-locked) -->
-                  <div
-                    class="hero-tunnel-glow"
-                    data-depth-anchor
-                    data-u="0.736"
-                    data-v="0.434"
-                    aria-hidden="true"
-                  ></div>
-
-                  <!-- Effect 2: Tower tip pulsing signal beacon (depth-locked) -->
-                  <div
-                    class="hero-tower-beacon"
-                    data-depth-anchor
-                    data-u="0.4355"
-                    data-v="0.2852"
-                    aria-hidden="true"
-                  >
-                    <svg class="beacon-svg" viewBox="0 0 80 80">
-                      <circle class="beacon-halo" cx="40" cy="40" r="14"></circle>
-                      <circle class="beacon-ring" cx="40" cy="40" r="15"></circle>
-                      <circle class="beacon-ring beacon-ring--delayed" cx="40" cy="40" r="15"></circle>
-                      <circle class="beacon-core" cx="40" cy="40" r="4.5"></circle>
-                    </svg>
-                  </div>
-
-                  <!-- Single tactile floating unit card anchored to Truck TRK-04 -->
-                  <a
-                    href="#track?id=SA-8401"
-                    class="hero-float-card"
-                    data-depth-anchor
-                    data-u="0.52"
-                    data-v="0.41"
-                    aria-label="Track truck TRK-04 carrying parcel SA-8401"
-                  >
-                    <span class="signal-dot" aria-hidden="true"></span>
-                    <span class="hero-float-text">
-                      <strong>TRK-04 (SA-8401)</strong>
-                      <span>Canyon Pass, ETA 6m</span>
-                    </span>
-                  </a>
-
-                  <!-- Effect 3: Unanchored drifting dust haze -->
-                  <div class="hero-dust-haze" aria-hidden="true">
-                    <div class="dust-layer"></div>
-                    <svg class="dust-motes" viewBox="0 0 400 400" preserveAspectRatio="none">
-                      <circle class="dust-mote" cx="72" cy="190" r="2.2"></circle>
-                      <circle class="dust-mote" cx="145" cy="138" r="1.6"></circle>
-                      <circle class="dust-mote dust-mote--signal" cx="215" cy="175" r="2.0"></circle>
-                      <circle class="dust-mote" cx="268" cy="242" r="2.4"></circle>
-                      <circle class="dust-mote" cx="320" cy="198" r="1.5"></circle>
-                      <circle class="dust-mote dust-mote--signal" cx="118" cy="276" r="1.8"></circle>
-                      <circle class="dust-mote" cx="242" cy="304" r="2.1"></circle>
-                    </svg>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- SNH-WD-04: How WebPulse Adapts Before Degradation Hits -->
-          <div class="paper-card home-pillars-card" aria-label="How WebPulse protects canyon deliveries">
-            <div class="pillars-header">
-              <div>
-                <span class="section-eyebrow">SNH-WD-04 — Predictive Architecture</span>
-                <h2 class="pillars-title">Anticipate the drop. Keep every truck moving.</h2>
-              </div>
-              <div class="pillars-live-stats">
-                <span class="mini-badge">RTT: <strong id="home-stat-rtt">—</strong></span>
-                <span class="mini-badge">Saved: <strong id="home-stat-saved">0 KB</strong></span>
-                <span class="mini-badge">Requests Offloaded: <strong id="home-stat-offloaded">0</strong></span>
-              </div>
-            </div>
-
-            <div class="pillars-grid">
-              <article class="mini-card pillar-item">
-                <span class="status-badge badge-cobalt">Monitor &amp; Predict</span>
-                <h3>15s Early Warning</h3>
-                <p class="card-meta">
-                  Tracks RTT slope, jitter variance, and connection hints via EWMA to flag tunnel drops before packets fail.
-                </p>
-              </article>
-
-              <article class="mini-card pillar-item">
-                <span class="status-badge badge-healthy">Pre-Cache &amp; Step Down</span>
-                <h3>Proactive Resources</h3>
-                <p class="card-meta">
-                  Pre-fetches critical shell assets in advance and swaps heavy imagery to lightweight 48px fallbacks when degraded.
-                </p>
-              </article>
-
-              <article class="mini-card pillar-item">
-                <span class="status-badge badge-predicted">Prioritize &amp; Compress</span>
-                <h3>Adaptive Sync</h3>
-                <p class="card-meta">
-                  Compresses P0 delivery confirmations, slows P1 truck polls, and queues heavy P2 proof photos into IndexedDB.
-                </p>
-              </article>
-
-              <article class="mini-card pillar-item">
-                <span class="status-badge badge-coral">Zero-Stall Offline</span>
-                <h3>Offline-First Execution</h3>
-                <p class="card-meta">
-                  Drivers confirm deliveries inside blackouts with idempotent P0 outbox durability; photos auto-sync on exit.
-                </p>
-              </article>
-            </div>
-          </div>
+    <!-- Kinetic Video-Edit Style Intro -->
+    <section id="kinetic-intro" class="kinetic-reel" aria-label="Kinetic project introduction">
+      <div class="kinetic-topbar">
+        <span class="kinetic-eyebrow">Predictive Network-Aware Logistics — SNH-WD-04</span>
+        <div class="p-nav">
+          <button type="button" id="kinetic-replay-btn" class="p-btn">Replay Intro</button>
+          <button type="button" id="kinetic-skip-btn" class="p-btn">Skip to End</button>
         </div>
-      </section>
-
-      <!-- =================================================================
-           TRACK, ORDERS, PHOTOS, TEST NETWORK
-           ================================================================= -->
-      <section id="view-track" class="view-section" data-route="track" hidden aria-labelledby="track-heading"></section>
-      <section id="view-orders" class="view-section" data-route="orders" hidden aria-labelledby="orders-heading"></section>
-      <section id="view-photos" class="view-section" data-route="photos" hidden aria-labelledby="photos-heading"></section>
-      <section id="view-test-network" class="view-section" data-route="test-network" hidden aria-labelledby="test-network-heading"></section>
-    </main>
-
-    <footer class="site-footer">
-      <span class="footer-identity">Signal Ahead! — powered by WebPulse</span>
-      <span class="footer-meta">
-        <a href="story.html" class="waybill-chip">Interactive Playbook</a>
-        <span>SNH-WD-04 — Canyon Freight &amp; Predictive Telemetry</span>
-      </span>
-    </footer>
-  </div>
-
-  <!-- Compact Floating Network HUD -->
-  <aside id="floating-network-hud" class="floating-hud" aria-label="Live WebPulse network HUD"></aside>
-
-  <!-- Demo RBAC Portal Switcher Modal -->
-  <div id="auth-modal-backdrop" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
-    <div class="paper-card modal-dialog">
-      <div class="modal-header">
-        <div>
-          <span class="section-eyebrow">Portals — Demo RBAC</span>
-          <h2 id="auth-modal-title">Demo Portal Switcher &amp; RBAC</h2>
-        </div>
-        <button type="button" id="auth-modal-close" class="btn btn-secondary btn-sm" aria-label="Close modal">
-          Close
-        </button>
       </div>
-      <div id="auth-modal-body" class="modal-body"></div>
-    </div>
+
+      <div id="kinetic-stage" class="kinetic-stage" aria-live="polite"></div>
+
+      <div class="kinetic-progress-track" role="group" aria-label="Intro sequence beats">
+        <button type="button" class="kinetic-step-pill is-active" data-kinetic-step="0" aria-pressed="true">01. RTT Slope</button>
+        <button type="button" class="kinetic-step-pill" data-kinetic-step="1" aria-pressed="false">02. 15s Warning</button>
+        <button type="button" class="kinetic-step-pill" data-kinetic-step="2" aria-pressed="false">03. P0/P2 + WASM</button>
+        <button type="button" class="kinetic-step-pill" data-kinetic-step="3" aria-pressed="false">04. Signal Ahead!</button>
+      </div>
+    </section>
+
+    <!-- Project 1 Interactive Mini-Player -->
+    <section id="project-player" class="player-section" aria-label="Signal Ahead! interactive mini-player">
+      <div class="player-toolbar">
+        <div class="player-title-group">
+          <strong>Signal Ahead! — Dispatcher Console Mini-Player</strong>
+          <span>Click-to-launch preview frame · embeds app.html</span>
+        </div>
+        <div class="player-actions">
+          <button type="button" class="p-btn" data-player-viewport="desktop" aria-pressed="true">Desktop</button>
+          <button type="button" class="p-btn" data-player-viewport="mobile" aria-pressed="false">Mobile</button>
+          <a href="app.html" class="p-btn p-btn--accent">Open Full Website</a>
+        </div>
+      </div>
+
+      <div class="player-viewport-wrap">
+        <div id="player-preview-card" class="player-preview-card">
+          <div class="player-preview-copy">
+            <h2>Live Canyon Freight &amp; Dead-Zone Dispatch</h2>
+            <p>
+              Launch the interactive Dispatcher Console right inside this frame to inspect the 2.5D depth-mapped
+              canyon route, Rust/WASM road-aligned trucks, Indian parcel manifests, and real Proof-of-Delivery captures.
+            </p>
+            <div class="p-nav">
+              <button type="button" id="player-launch-btn" class="p-btn p-btn--primary">Launch Interactive Preview</button>
+              <a href="app.html" class="p-btn">Open Full App</a>
+            </div>
+          </div>
+          <div class="player-preview-visual">
+            <img src="assets/route-color.webp" width="1200" height="896" alt="Signal Ahead! Paper-Cut Canyon Route preview" />
+          </div>
+        </div>
+
+        <iframe
+          id="player-iframe"
+          class="player-iframe"
+          title="Signal Ahead! Live Dispatcher Console"
+          hidden
+        ></iframe>
+      </div>
+    </section>
+
+    <!-- Interactive Engineering Tabs (with moved Test Network Lab) -->
+    <section id="engineering-tabs" class="tabs-section" aria-label="Engineering architecture and network lab">
+      <div class="tab-bar" role="tablist" aria-label="Project deep dive">
+        <button type="button" class="tab-btn" role="tab" aria-selected="true" data-tab-target="architecture">Architecture</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="flow">Working Flow</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="different">Why It's Different</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="benefit">Max Benefit &amp; Security</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="network-lab">Live Network Lab</button>
+      </div>
+
+      <div class="tab-panel" data-tab-panel="architecture">
+        <h2>Layered Transport &amp; Secret-Free Backend Architecture</h2>
+        <p>
+          Every page in <code>app.html</code> calls plain <code>fetch('/api/...')</code> without importing scheduler internals.
+          Requests pass through a deterministic 4-layer pipeline, while GitHub Pages stays 100% static and secret-free via a Cloudflare Worker proxy to Supabase.
+        </p>
+        <div class="arch-diagram">
+          <div class="arch-node">
+            <code>1. Dispatcher UI</code>
+            <strong>app.html + Rust/WASM</strong>
+            <span>2.5D WebGL depth parallax + 1.4 KB Rust WASM spline math for road-aligned 60fps trucks.</span>
+          </div>
+          <div class="arch-node">
+            <code>2. WebPulse Scheduler</code>
+            <strong>pulse-scheduler.js</strong>
+            <span>Routes P0 (deliveries), P1 (fleet coalescing/cache), and P2 (POD photos, A/B logs) into IndexedDB.</span>
+          </div>
+          <div class="arch-node">
+            <code>3. Edge Secret Proxy</code>
+            <strong>Cloudflare Worker</strong>
+            <span>Holds Supabase service key in Wrangler secrets, enforces CORS for GitHub Pages, and isolates tables.</span>
+          </div>
+          <div class="arch-node">
+            <code>4. Persistence + Offline</code>
+            <strong>Supabase + sw.js</strong>
+            <span>Separate Postgres tables (<code>orders</code>, <code>trucks</code>, <code>pod_photos</code>, <code>ab_benchmarks</code>) + offline shell fallback.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-tab-panel="flow" hidden>
+        <h2>10–15 Second Predictive Working Flow</h2>
+        <div class="arch-diagram">
+          <div class="arch-node">
+            <code>Step 1 · 1 Hz Probe</code>
+            <strong>EWMA RTT + Slope</strong>
+            <span>Measures smoothed RTT and linear slope (ms/s). Sustained slope &ge; 10 ms/s projects a drop 12s ahead.</span>
+          </div>
+          <div class="arch-node">
+            <code>Step 2 · Pre-Adapt</code>
+            <strong>Predicted State</strong>
+            <span>P1 polling slows (2.2s &rarr; 4.5s); P2 photo uploads defer to IndexedDB before sockets hang.</span>
+          </div>
+          <div class="arch-node">
+            <code>Step 3 · Blackout Guard</code>
+            <strong>2-of-3 Degraded Rule</strong>
+            <span>Avoids flapping on isolated packet loss; 2 of 3 failures switches to degraded mode and serves 48px fallbacks.</span>
+          </div>
+          <div class="arch-node">
+            <code>Step 4 · Recovery</code>
+            <strong>Auto-Flush Outbox</strong>
+            <span>3 consecutive clean probes restore Healthy state and drain P0/P2 IndexedDB queues in order.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-tab-panel="different" hidden>
+        <h2>Why WebPulse Differentiates From Common Approaches</h2>
+        <table class="diff-table">
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Common Reactive Apps</th>
+              <th>Signal Ahead! (WebPulse)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Detection Timing</td>
+              <td>Waits for 5–30s TCP/XHR timeout after failure</td>
+              <td>Projects RTT slope 10–15s ahead on gradual tunnel drops</td>
+            </tr>
+            <tr>
+              <td>Critical Mutations (P0)</td>
+              <td>Fails or duplicates on manual retry</td>
+              <td>Compacted JSON + idempotencyKey + IndexedDB auto-resume</td>
+            </tr>
+            <tr>
+              <td>Heavy Media (P2)</td>
+              <td>Blocks socket inside dead zones</td>
+              <td>Defers to IndexedDB &amp; pairs with 48px tiny WebP fallbacks</td>
+            </tr>
+            <tr>
+              <td>Honest Evaluation</td>
+              <td>Hides sudden disconnects or inflates stats</td>
+              <td>Separates Precision, Recall, False Positives, and Missed Events</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tab-panel" data-tab-panel="benefit" hidden>
+        <h2>Maximum Benefit &amp; Zero-Secret Deployment</h2>
+        <div class="case-grid">
+          <div class="case-block">
+            <h3>Zero Secrets on GitHub Pages</h3>
+            <p>
+              <code>worker/src/index.js</code> proxies <code>/api/*</code> to Supabase Postgres using Cloudflare
+              <code>wrangler secret</code> keys—zero credentials ever touch the static frontend repo.
+            </p>
+          </div>
+          <div class="case-block">
+            <h3>Strict Table Isolation</h3>
+            <p>
+              <code>supabase/schema.sql</code> separates <code>pod_photos</code> from <code>ab_benchmarks</code> and
+              <code>telemetry_logs</code> so benchmark runs can never pollute Proof-of-Delivery galleries.
+            </p>
+          </div>
+          <div class="case-block">
+            <h3>Rust/WASM Precision</h3>
+            <p>
+              A 1.4 KB <code>#![no_std]</code> Rust WebAssembly module computes analytical Catmull-Rom road tangents
+              and 60fps truck kinematics with zero runtime overhead.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-tab-panel="network-lab" hidden>
+        <div id="portfolio-network-lab"></div>
+      </div>
+    </section>
+
+    <!-- Vertical Case Study Summary Below -->
+    <section id="case-study" class="case-study" aria-label="Project case study summary">
+      <div>
+        <h2>Case Study Summary</h2>
+        <p class="kinetic-sub">
+          Built for dead-zone freight corridors where drivers lose cellular signal inside canyon tunnels.
+        </p>
+      </div>
+      <div class="case-grid">
+        <article class="case-block">
+          <h3>Problem</h3>
+          <p>
+            Standard logistics dashboards treat connectivity as binary (online vs. offline). By the time a request times out
+            in a canyon tunnel, delivery confirmations stall and heavy proof photos saturate the dying link.
+          </p>
+        </article>
+        <article class="case-block">
+          <h3>Solution</h3>
+          <p>
+            WebPulse continuously tracks RTT slope and jitter, warns 10–15s before degradation, protects P0 deliveries
+            in IndexedDB with idempotency keys, and defers P2 uploads until signal recovers.
+          </p>
+        </article>
+        <article class="case-block">
+          <h3>Measured Outcome</h3>
+          <p>
+            In deterministic Tunnel Drop A/B runs, WebPulse eliminates stalled UI mutations, compresses P0 payloads,
+            offloads heavy P2 transfers, and persists state across reloads via Service Worker + IndexedDB.
+          </p>
+        </article>
+      </div>
+    </section>
   </div>
 
-  <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
-
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/portfolio.js"></script>
 </body>
 </html>

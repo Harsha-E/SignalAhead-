@@ -610,6 +610,24 @@ async function handleApiRoute(pathname, method, init) {
     return jsonResponse({ entry }, 201);
   }
 
+  // Isolated A/B Benchmark results (never mixed with pod_photos)
+  if (pathname === '/api/benchmarks' && method === 'GET') {
+    return jsonResponse({ benchmarks: db.abBenchmarks || [] });
+  }
+
+  if (pathname === '/api/benchmarks' && method === 'POST') {
+    db.abBenchmarks = db.abBenchmarks || [];
+    const entry = {
+      id: `AB-${Date.now()}`,
+      ...(body || {}),
+      createdAt: new Date().toISOString(),
+    };
+    db.abBenchmarks.unshift(entry);
+    db.abBenchmarks = db.abBenchmarks.slice(0, 20);
+    saveDb(db);
+    return jsonResponse({ benchmark: entry }, 201);
+  }
+
   return jsonResponse({ error: `Unknown API route: ${pathname}` }, 404);
 }
 
@@ -617,7 +635,7 @@ async function handleApiRoute(pathname, method, init) {
  * Single mock transport entry point.
  * All /api/* traffic passes through this function and reads chaos simulator settings.
  */
-export async function mockTransport(input, init = {}) {
+export async function mockTransport(input, init = {}, nativeFetch = null) {
   const urlStr = typeof input === 'string' ? input : input?.url || '';
   const method = (init?.method || (typeof input !== 'string' && input?.method) || 'GET').toUpperCase();
   const parsedUrl = new URL(urlStr, window.location.origin);
@@ -637,6 +655,20 @@ export async function mockTransport(input, init = {}) {
     throw new TypeError('NetworkError: Simulated packet drop');
   }
 
+  const remoteBase = typeof window !== 'undefined' ? window.SIGNAL_AHEAD_API_BASE : '';
+  if (remoteBase && nativeFetch && parsedUrl.pathname !== '/api/ping') {
+    try {
+      const res = await nativeFetch(`${remoteBase.replace(/\/$/, '')}${parsedUrl.pathname}`, {
+        method,
+        headers: init?.headers || { 'Content-Type': 'application/json' },
+        body: init?.body,
+      });
+      if (res.ok) return res;
+    } catch {
+      // Fallback cleanly to local offline/mock DB
+    }
+  }
+
   return handleApiRoute(parsedUrl.pathname, method, init);
 }
 
@@ -649,15 +681,15 @@ export function installMockApi() {
 
   window.fetch = async (input, init = {}) => {
     const urlStr = typeof input === 'string' ? input : input?.url || '';
-    let pathname = '';
+    let parsed = null;
     try {
-      pathname = new URL(urlStr, window.location.origin).pathname;
+      parsed = new URL(urlStr, window.location.origin);
     } catch {
-      pathname = '';
+      parsed = null;
     }
 
-    if (pathname.startsWith('/api/')) {
-      return mockTransport(input, init);
+    if (parsed && parsed.origin === window.location.origin && parsed.pathname.startsWith('/api/')) {
+      return mockTransport(input, init, underlyingFetch);
     }
 
     return underlyingFetch(input, init);

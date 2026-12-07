@@ -6,7 +6,6 @@
 
 import { CAPABILITIES, can } from '../rbac.js';
 import { getState, showToast, subscribe } from '../state.js';
-import { initWasmEngine, wasmComputeCardTilt } from '../wasm-engine.js';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -278,35 +277,12 @@ export function initPhotosView(rootEl) {
     updateRbacUi();
   }
 
-  function bind3DTilt(cardEl, maxDeg = 10) {
-    if (!cardEl) return;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) return;
-
-    cardEl.addEventListener('pointermove', (e) => {
-      const rect = cardEl.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-      const { rx, ry } = wasmComputeCardTilt(nx, ny, maxDeg);
-      cardEl.style.setProperty('--tilt-rx', `${rx.toFixed(2)}deg`);
-      cardEl.style.setProperty('--tilt-ry', `${ry.toFixed(2)}deg`);
-      cardEl.style.setProperty('--sheen-x', `${(((nx + 1) * 0.5) * 100).toFixed(1)}%`);
-      cardEl.style.setProperty('--sheen-y', `${(((ny + 1) * 0.5) * 100).toFixed(1)}%`);
-    }, { passive: true });
-
-    cardEl.addEventListener('pointerleave', () => {
-      cardEl.style.setProperty('--tilt-rx', '0deg');
-      cardEl.style.setProperty('--tilt-ry', '0deg');
-    }, { passive: true });
-  }
-
-  function open3DInspector(photo) {
-    let dialog = document.getElementById('photo-3d-dialog');
+  function openPhotoInspector(photo) {
+    let dialog = document.getElementById('photo-inspector-dialog');
     if (!dialog) {
       dialog = document.createElement('dialog');
-      dialog.id = 'photo-3d-dialog';
-      dialog.className = 'photo-3d-dialog';
+      dialog.id = 'photo-inspector-dialog';
+      dialog.className = 'photo-inspector-dialog';
       document.body.appendChild(dialog);
       dialog.addEventListener('click', (e) => {
         if (e.target === dialog) dialog.close();
@@ -315,35 +291,30 @@ export function initPhotosView(rootEl) {
 
     let showingTiny = false;
     dialog.innerHTML = `
-      <div class="paper-card photo-3d-modal-card">
+      <div class="paper-card photo-inspector-modal-card">
         <div class="modal-section-head">
           <div>
-            <span class="section-eyebrow">3D Proof-of-Delivery Inspector</span>
+            <span class="section-eyebrow">Proof-of-Delivery Inspector</span>
             <h3>${escapeHtml(photo.orderId)} (${escapeHtml(photo.status)})</h3>
           </div>
-          <button type="button" id="photo-3d-close" class="btn btn-secondary btn-sm">Close</button>
+          <button type="button" id="photo-inspector-close" class="btn btn-secondary btn-sm">Close</button>
         </div>
-        <div class="photo-3d-stage">
-          <div id="photo-3d-frame" class="photo-3d-frame">
-            <img id="photo-3d-img" src="${photo.fullUrl || photo.tinyUrl}" alt="3D Proof of delivery for ${escapeHtml(photo.orderId)}" />
-            <span class="gallery-3d-badge" aria-hidden="true">3D — Tilt to Inspect</span>
-          </div>
+        <div class="photo-inspector-frame">
+          <img id="photo-inspector-img" src="${photo.fullUrl || photo.tinyUrl}" alt="Proof of delivery for ${escapeHtml(photo.orderId)}" />
         </div>
         <div class="gallery-meta-row">
           <span>${escapeHtml(photo.caption)}</span>
-          <button type="button" id="photo-3d-toggle" class="btn btn-secondary btn-sm">
+          <button type="button" id="photo-inspector-toggle" class="btn btn-secondary btn-sm">
             Show Tiny (${formatBytes(photo.tinyBytes)})
           </button>
         </div>
       </div>
     `;
 
-    const frame = dialog.querySelector('#photo-3d-frame');
-    const img = dialog.querySelector('#photo-3d-img');
-    const toggleBtn = dialog.querySelector('#photo-3d-toggle');
-    const closeBtn = dialog.querySelector('#photo-3d-close');
+    const img = dialog.querySelector('#photo-inspector-img');
+    const toggleBtn = dialog.querySelector('#photo-inspector-toggle');
+    const closeBtn = dialog.querySelector('#photo-inspector-close');
 
-    bind3DTilt(frame, 14);
     closeBtn?.addEventListener('click', () => dialog.close());
     toggleBtn?.addEventListener('click', () => {
       showingTiny = !showingTiny;
@@ -372,14 +343,13 @@ export function initPhotosView(rootEl) {
       .map(
         (photo) => `
         <article class="gallery-item" data-photo-id="${escapeHtml(photo.id)}">
-          <div class="gallery-img-wrap" role="button" tabindex="0" aria-label="Inspect ${escapeHtml(photo.orderId)} photo in 3D">
+          <div class="gallery-img-wrap" role="button" tabindex="0" aria-label="Inspect ${escapeHtml(photo.orderId)} photo">
             <img
               src="${photo.fullUrl || photo.tinyUrl}"
               data-full="${escapeHtml(photo.fullUrl)}"
               data-tiny="${escapeHtml(photo.tinyUrl)}"
               alt="Proof of delivery for ${escapeHtml(photo.orderId)}"
             />
-            <span class="gallery-3d-badge" aria-hidden="true">3D</span>
           </div>
           <div class="gallery-body">
             <div class="order-id-row">
@@ -400,16 +370,15 @@ export function initPhotosView(rootEl) {
       .join('');
 
     for (const card of galleryEl.querySelectorAll('.gallery-item')) {
-      bind3DTilt(card, 10);
       const id = card.getAttribute('data-photo-id');
       const photo = photos.find((p) => p.id === id);
       const wrap = card.querySelector('.gallery-img-wrap');
       if (wrap && photo) {
-        wrap.addEventListener('click', () => open3DInspector(photo));
+        wrap.addEventListener('click', () => openPhotoInspector(photo));
         wrap.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            open3DInspector(photo);
+            openPhotoInspector(photo);
           }
         });
       }
@@ -571,7 +540,6 @@ export function initPhotosView(rootEl) {
     }
   });
 
-  initWasmEngine();
   fetchPhotosData();
   return { refresh: fetchPhotosData };
 }

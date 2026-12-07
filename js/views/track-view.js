@@ -229,8 +229,6 @@ export function initTrackView(rootEl) {
                 <div id="route-trucks-layer" class="route-overlay-layer"></div>
               </div>
             </div>
-
-            <div id="track-fleet-cards" class="fleet-mini-grid"></div>
           </div>
 
           <!-- Selected Parcel Journey & Details -->
@@ -253,7 +251,6 @@ export function initTrackView(rootEl) {
   const routeStageEl = rootEl.querySelector('#route-diorama-stage');
   const stopsLayer = rootEl.querySelector('#route-stops-layer');
   const trucksLayer = rootEl.querySelector('#route-trucks-layer');
-  const fleetCardsEl = rootEl.querySelector('#track-fleet-cards');
   const detailEl = rootEl.querySelector('#track-parcel-detail');
 
   function jsEvalFallback(progress, depth, ox, oy, stageWidth, stageHeight) {
@@ -401,37 +398,7 @@ export function initTrackView(rootEl) {
   }
 
   function renderFleetCards() {
-    if (!fleetCardsEl) return;
-    const { selectedTruckId } = getState();
-    fleetCardsEl.innerHTML = trucks
-      .map((truck) => {
-        const isSelected = truck.id === selectedTruckId;
-        return `
-          <button
-            type="button"
-            class="fleet-mini-btn ${isSelected ? 'is-selected' : ''}"
-            data-fleet-card="${escapeHtml(truck.id)}"
-          >
-            <div class="fleet-mini-top">
-              <strong>${escapeHtml(truck.id)}</strong>
-              <span class="mini-badge">${escapeHtml(truck.etaMinutes)}m ETA</span>
-            </div>
-            <div class="fleet-mini-meta">${escapeHtml(truck.activeOrderId)} · ${escapeHtml(formatStatusLabel(truck.status))}</div>
-          </button>
-        `;
-      })
-      .join('');
-
-    for (const btn of fleetCardsEl.querySelectorAll('[data-fleet-card]')) {
-      btn.addEventListener('click', () => {
-        const id = btn.getAttribute('data-fleet-card');
-        const truck = trucks.find((t) => t.id === id);
-        if (truck) {
-          setSelectedTruck(truck.id);
-          if (truck.activeOrderId) setSelectedOrder(truck.activeOrderId);
-        }
-      });
-    }
+    // Fleet mini-cards removed to keep #track uncluttered; trucks are selectable on the map and via waybill chips.
   }
 
   function renderQuickChips() {

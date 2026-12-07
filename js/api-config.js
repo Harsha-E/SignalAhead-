@@ -57,6 +57,18 @@ export const ROUTE_POLICIES = Object.freeze([
     deferrable: true,
     description: 'Diagnostic & audit log writes; deferred/batched during degradation.',
   },
+  {
+    pattern: /^\/api\/benchmarks(?:$|\?)/,
+    tier: PRIORITY_TIERS.P2,
+    deferrable: true,
+    description: 'Standard vs. WebPulse A/B benchmark persistence (isolated from POD photos).',
+  },
+  {
+    pattern: /^\/api\/telemetry(?:$|\?)/,
+    tier: PRIORITY_TIERS.P2,
+    deferrable: true,
+    description: 'Telemetry prediction accuracy snapshot persistence.',
+  },
 ]);
 
 export function classifyApiRequest(url, method = 'GET') {

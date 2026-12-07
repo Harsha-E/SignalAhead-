@@ -24,15 +24,13 @@ import {
   subscribe,
   syncServiceWorkerState,
 } from './state.js';
-import { initAuthAndPortalUI } from './views/auth-modal.js';
 import { initOrdersView } from './views/orders-view.js';
 import { initPhotosView } from './views/photos-view.js';
 import { initTrackView } from './views/track-view.js';
-import { initTestNetworkAndHud } from './webpulse/chaos-simulator.js';
 import { installPulseScheduler } from './webpulse/pulse-scheduler.js';
 import { startTelemetryProbe } from './webpulse/telemetry-probe.js';
 
-const ROUTES = ['home', 'track', 'orders', 'photos', 'test-network'];
+const ROUTES = ['home', 'track', 'orders', 'photos'];
 
 function parseHashLocation() {
   const rawHash = window.location.hash.replace(/^#\/?/, '').trim();
@@ -165,16 +163,11 @@ function boot() {
 
   bindNavigation();
   bindSignalAndToastUI();
-  initAuthAndPortalUI();
   bindHeroInteractions();
 
   initTrackView(document.getElementById('view-track'));
   initOrdersView(document.getElementById('view-orders'));
   initPhotosView(document.getElementById('view-photos'));
-  initTestNetworkAndHud(
-    document.getElementById('view-test-network'),
-    document.getElementById('floating-network-hud')
-  );
 
   const heroFrame = document.querySelector('.hero-frame');
   const dioramaStage = document.getElementById('hero-diorama-stage');

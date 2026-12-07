@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" data-signal="healthy" data-mode="webpulse" data-role="dispatcher">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Signal Ahead! — Predictive Dispatcher Console</title>
+  <meta
+    name="description"
+    content="Signal Ahead! — Predictive dead-zone parcel and canyon fleet dispatch console powered by WebPulse."
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%23FFF8F1'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23C2552D'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%2314B8A6'/%3E%3C/svg%3E"
+  />
+  <link rel="preload" href="assets/hero-color.webp" as="image" type="image/webp" />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/sections.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div id="signal-live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="app-shell">
+    <header class="site-header">
+      <nav class="nav-pill-bar" aria-label="Primary navigation">
+        <a href="#home" class="brand-link" aria-label="Signal Ahead! Home">
+          <span class="brand-mark-dot" aria-hidden="true"></span>
+          <span>Signal Ahead<span class="brand-bang" aria-hidden="true">!</span></span>
+        </a>
+
+        <ul class="nav-links" role="list">
+          <li><a class="nav-link is-active" href="#home" data-nav-route="home" aria-current="page">Home</a></li>
+          <li><a class="nav-link" href="#track" data-nav-route="track">Track</a></li>
+          <li><a class="nav-link" href="#orders" data-nav-route="orders">Orders</a></li>
+          <li><a class="nav-link" href="#photos" data-nav-route="photos">Photos</a></li>
+        </ul>
+
+        <div class="nav-status-group">
+          <a
+            href="index.html#network-lab"
+            class="signal-pill"
+            aria-label="Open WebPulse Network Lab in Portfolio"
+            title="Inspect WebPulse Network Lab"
+          >
+            <span class="signal-dot" aria-hidden="true"></span>
+            <span id="nav-signal-label">Healthy — Stable Link</span>
+          </a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main-content" class="main-content">
+      <section
+        id="view-home"
+        class="view-section is-active"
+        data-route="home"
+        aria-labelledby="hero-heading"
+      >
+        <div class="section-stack">
+          <div class="paper-card hero-frame">
+            <div class="hero-grid">
+              <div class="hero-copy">
+                <div class="hero-eyebrow-row">
+                  <span class="hero-badge">
+                    <span class="signal-dot" aria-hidden="true"></span>
+                    <span>Dispatcher Console — Powered by WebPulse</span>
+                  </span>
+                </div>
+
+                <h1 id="hero-heading" class="hero-headline">
+                  See the Tunnel Before You're In It.
+                </h1>
+
+                <p class="hero-subtitle">
+                  Dead-zone parcel dispatch that detects rising RTT slope 10–15s before drops,
+                  protects P0 confirmations in IndexedDB, and defers heavy POD photos cleanly.
+                </p>
+
+                <form id="hero-waybill-form" class="hero-waybill-form" role="search" aria-label="Track a parcel">
+                  <label for="hero-waybill-input" class="sr-only">Enter Waybill ID</label>
+                  <input
+                    id="hero-waybill-input"
+                    class="hero-waybill-input"
+                    type="text"
+                    placeholder="Waybill ID (e.g. SA-8401)…"
+                    autocomplete="off"
+                  />
+                  <button type="submit" class="btn btn-primary btn-sm">Track Deliveries</button>
+                </form>
+              </div>
+
+              <div class="hero-visual-col">
+                <div
+                  id="hero-diorama-stage"
+                  class="hero-diorama-stage"
+                  role="img"
+                  aria-label="Paper-cut terracotta canyon diorama showing delivery truck TRK-04 approaching a tunnel beneath a pulsing signal tower"
+                >
+                  <div class="hero-media-blend">
+                    <img
+                      class="hero-fallback-img"
+                      src="assets/hero-color.webp"
+                      width="1024"
+                      height="1024"
+                      alt="Paper-cut terracotta canyon delivery diorama"
+                    />
+                    <canvas class="hero-webgl-canvas" aria-hidden="true"></canvas>
+                  </div>
+
+                  <div
+                    class="hero-tunnel-glow"
+                    data-depth-anchor
+                    data-u="0.736"
+                    data-v="0.434"
+                    aria-hidden="true"
+                  ></div>
+
+                  <div
+                    class="hero-tower-beacon"
+                    data-depth-anchor
+                    data-u="0.4355"
+                    data-v="0.2852"
+                    aria-hidden="true"
+                  >
+                    <svg class="beacon-svg" viewBox="0 0 80 80">
+                      <circle class="beacon-halo" cx="40" cy="40" r="14"></circle>
+                      <circle class="beacon-ring" cx="40" cy="40" r="15"></circle>
+                      <circle class="beacon-ring beacon-ring--delayed" cx="40" cy="40" r="15"></circle>
+                      <circle class="beacon-core" cx="40" cy="40" r="4.5"></circle>
+                    </svg>
+                  </div>
+
+                  <a
+                    href="#track?id=SA-8401"
+                    class="hero-float-card"
+                    data-depth-anchor
+                    data-u="0.52"
+                    data-v="0.41"
+                    aria-label="Track truck TRK-04 carrying parcel SA-8401"
+                  >
+                    <span class="signal-dot" aria-hidden="true"></span>
+                    <span class="hero-float-text">
+                      <strong>TRK-04 (SA-8401)</strong>
+                      <span>Indiranagar, ETA 6m</span>
+                    </span>
+                  </a>
+
+                  <div class="hero-dust-haze" aria-hidden="true">
+                    <div class="dust-layer"></div>
+                    <svg class="dust-motes" viewBox="0 0 400 400" preserveAspectRatio="none">
+                      <circle class="dust-mote" cx="72" cy="190" r="2.2"></circle>
+                      <circle class="dust-mote" cx="145" cy="138" r="1.6"></circle>
+                      <circle class="dust-mote dust-mote--signal" cx="215" cy="175" r="2.0"></circle>
+                      <circle class="dust-mote" cx="268" cy="242" r="2.4"></circle>
+                      <circle class="dust-mote" cx="320" cy="198" r="1.5"></circle>
+                      <circle class="dust-mote dust-mote--signal" cx="118" cy="276" r="1.8"></circle>
+                      <circle class="dust-mote" cx="242" cy="304" r="2.1"></circle>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-track" class="view-section" data-route="track" hidden aria-labelledby="track-heading"></section>
+      <section id="view-orders" class="view-section" data-route="orders" hidden aria-labelledby="orders-heading"></section>
+      <section id="view-photos" class="view-section" data-route="photos" hidden aria-labelledby="photos-heading"></section>
+    </main>
+
+    <footer class="site-footer">
+      <span class="footer-identity">Signal Ahead! — Dispatcher Console</span>
+      <span class="footer-meta">
+        <a href="index.html" class="waybill-chip">Case Study &amp; Network Lab</a>
+      </span>
+    </footer>
+  </div>
+
+  <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

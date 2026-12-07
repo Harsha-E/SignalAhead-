@@ -1,0 +1,10 @@
+name = "signal-ahead-api-proxy"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://harsha-e.github.io"
+
+# Store private secrets via CLI (never commit them):
+#   wrangler secret put SUPABASE_URL
+#   wrangler secret put SUPABASE_SERVICE_ROLE_KEY
