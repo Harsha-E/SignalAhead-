@@ -65,6 +65,8 @@ export function initScene02ProblemTimeline() {
   btns.forEach((btn) => {
     btn.addEventListener('click', () => selectPhase(btn.dataset.problemPhase));
   });
+
+  return { selectPhase };
 }
 
 export function initScene03TelemetryGraph() {
@@ -204,6 +206,16 @@ export function initScene03TelemetryGraph() {
   });
 
   runAnimation('tunnel');
+  return {
+    setScrubProgress: (ratio) => {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+      step = Math.max(2, Math.min(TUNNEL_MEASURED.length, Math.round(2 + ratio * (TUNNEL_MEASURED.length - 2))));
+      draw();
+    },
+  };
 }
 
 export function initScene04PriorityStreams() {
@@ -289,6 +301,21 @@ export function initScene04PriorityStreams() {
   };
 }
 
+export function initScene04Controller() {
+  const api = initScene04PriorityStreams();
+  return {
+    destroy: api,
+    setStateFromScroll: (ratio) => {
+      const target =
+        ratio < 0.25 ? 'healthy' : ratio < 0.52 ? 'predicted' : ratio < 0.78 ? 'degraded' : 'recover';
+      const btn = document.querySelector(`[data-stream-state="${target}"]`);
+      if (btn && btn.getAttribute('aria-pressed') !== 'true') {
+        btn.click();
+      }
+    },
+  };
+}
+
 export async function initScene05CanyonWasm() {
   const stageEl = document.getElementById('story-route-stage');
   const truckEl = document.getElementById('story-wasm-truck');
@@ -307,6 +334,7 @@ export async function initScene05CanyonWasm() {
   }
 
   let progress = 0.08;
+  let scrollOverrideProgress = null;
   let lastNow = performance.now();
   let wasInTunnel = false;
 
@@ -328,7 +356,9 @@ export async function initScene05CanyonWasm() {
       const dt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
 
-      if (!reducedMotion) {
+      if (scrollOverrideProgress !== null) {
+        progress = scrollOverrideProgress;
+      } else if (!reducedMotion) {
         const target = progress + 0.065 * dt > 0.96 ? 0.08 : progress + 0.065 * dt;
         progress = wasmStepTruckProgress(progress, target, 62, dt, false);
       }
@@ -357,4 +387,10 @@ export async function initScene05CanyonWasm() {
       if (tunnelOut) tunnelOut.textContent = frame.inTunnel ? 'Inside Tunnel Sector 4' : 'Open Corridor';
     },
   });
+
+  return {
+    setScrollProgress: (ratio) => {
+      scrollOverrideProgress = 0.08 + Math.max(0, Math.min(1, ratio)) * 0.86;
+    },
+  };
 }

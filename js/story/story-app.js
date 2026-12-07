@@ -1,12 +1,13 @@
 /**
- * Signal Ahead! — Documentary Orchestrator (story-app.js)
+ * Signal Ahead! — GSAP Scroll-Scrubbed Movie Orchestrator (story-app.js)
  * Coordinates:
- *  - GSAP + ScrollTrigger kinetic typography & chapter rail tracking (with IntersectionObserver fallback)
- *  - Real WebPulse runtime (mock-api, pulse-scheduler, telemetry-probe, chaos-simulator) for Scene 06
- *  - Embedded live Dispatcher Console (app.html) for Scene 07
- *  - Restrained Web Audio soundtrack & cues
+ *  - Lenis inertial cinema scroll + GSAP ScrollTrigger pinned/scrubbed camera choreography
+ *  - Opening 2.5D WebGL diorama + scrubbed truck/tunnel SVG path
+ *  - Scrubbed telemetry, P0/P1/P2 streams, and Rust/WASM canyon route
+ *  - Real WebPulse runtime (chaos-simulator.js) in Scene 06 & app.html in Scene 07
  */
 
+import { initHeroParallax } from '../hero-parallax.js';
 import { installMockApi } from '../mock-api.js';
 import { initOfflineConsoleBridge } from '../offline-console.js';
 import { installP0AutoResume } from '../p0-outbox.js';
@@ -17,7 +18,7 @@ import { docAudio } from './story-audio.js';
 import {
   initScene02ProblemTimeline,
   initScene03TelemetryGraph,
-  initScene04PriorityStreams,
+  initScene04Controller,
   initScene05CanyonWasm,
 } from './story-scenes.js';
 
@@ -66,7 +67,7 @@ function setupChapterObserver(onActive) {
   }
 }
 
-async function initChoreography() {
+async function initMovieChoreography(controllers) {
   splitKineticHeadings();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -87,39 +88,156 @@ async function initChoreography() {
     ]);
     gsap.registerPlugin(ScrollTrigger);
 
+    // Optional Lenis smooth inertial cinema scroll
+    try {
+      const { default: Lenis } = await import('https://cdn.jsdelivr.net/npm/lenis@1.1.18/+esm');
+      const lenis = new Lenis({ duration: 1.15, smoothWheel: true });
+      lenis.on('scroll', ScrollTrigger.update);
+      gsap.ticker.add((time) => lenis.raf(time * 1000));
+      gsap.ticker.lagSmoothing(0);
+    } catch {
+      // Native scroll remains smooth if Lenis CDN is unavailable
+    }
+
+    // Global top movie progress hairline
+    const progressBar = document.getElementById('movie-progress-bar');
+    if (progressBar) {
+      gsap.to(progressBar, {
+        scaleX: 1,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: document.body,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: true,
+        },
+      });
+    }
+
+    // Kinetic word-mask reveals on every chapter heading
     document.querySelectorAll('[data-kinetic]').forEach((heading) => {
       const words = heading.querySelectorAll('.k-word');
       if (!words.length) return;
       gsap.from(words, {
-        yPercent: 105,
+        yPercent: 108,
         opacity: 0,
-        duration: 0.65,
+        duration: 0.72,
         ease: 'power3.out',
-        stagger: 0.045,
+        stagger: 0.04,
         scrollTrigger: {
           trigger: heading,
-          start: 'top 85%',
+          start: 'top 86%',
           once: true,
         },
       });
     });
 
-    // Subtle parallax on Scene 01 SVG sketch
-    const sketch = document.getElementById('opening-sketch-svg');
-    if (sketch) {
-      gsap.to(sketch, {
-        y: -18,
-        ease: 'none',
+    // Scene 01 Camera Dolly + Truck advancing toward Tunnel Sector 4
+    const openingTruck = document.getElementById('opening-truck');
+    const openingBox = document.getElementById('opening-visual-box');
+    if (openingTruck && openingBox) {
+      gsap.timeline({
         scrollTrigger: {
           trigger: '#scene-01',
           start: 'top top',
           end: 'bottom top',
-          scrub: true,
+          scrub: 0.6,
         },
-      });
+      })
+        .to(openingBox, { scale: 1.07, y: -18, ease: 'none' }, 0)
+        .to(openingTruck, { x: 255, y: -32, ease: 'none' }, 0);
     }
+
+    // Scene 02 Scrubbed Deterioration Timeline
+    let lastPhase = 'healthy';
+    ScrollTrigger.create({
+      trigger: '#scene-02',
+      start: 'top 65%',
+      end: 'bottom 35%',
+      scrub: true,
+      onUpdate: (self) => {
+        const p = self.progress;
+        const nextPhase = p < 0.34 ? 'healthy' : p < 0.68 ? 'degrading' : 'deadzone';
+        if (nextPhase !== lastPhase) {
+          lastPhase = nextPhase;
+          controllers.scene02?.selectPhase(nextPhase);
+        }
+      },
+    });
+
+    // Scene 03 Scrubbed RTT Projection Curve
+    ScrollTrigger.create({
+      trigger: '#scene-03',
+      start: 'top 65%',
+      end: 'bottom 35%',
+      scrub: true,
+      onUpdate: (self) => {
+        controllers.scene03?.setScrubProgress(self.progress);
+      },
+    });
+
+    // Scene 04 Scrubbed P0/P1/P2 Stream States
+    ScrollTrigger.create({
+      trigger: '#scene-04',
+      start: 'top 65%',
+      end: 'bottom 35%',
+      scrub: true,
+      onUpdate: (self) => {
+        controllers.scene04?.setStateFromScroll(self.progress);
+      },
+    });
+
+    // Scene 05 Camera Push-in + Rust/WASM Truck Scrubbing through Tunnel Sector 4
+    const routeStage = document.getElementById('story-route-stage');
+    if (routeStage) {
+      gsap.fromTo(
+        routeStage,
+        { scale: 0.96, rotateX: 3 },
+        {
+          scale: 1.03,
+          rotateX: 0,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '#scene-05',
+            start: 'top 75%',
+            end: 'bottom 25%',
+            scrub: 0.6,
+            onUpdate: (self) => {
+              controllers.scene05?.setScrollProgress(self.progress);
+            },
+          },
+        }
+      );
+    }
+
+    // Scene 07 & Scene 08 Camera Reveal
+    gsap.from('#camera-scene-07', {
+      scale: 0.95,
+      y: 28,
+      opacity: 0.85,
+      ease: 'power2.out',
+      scrollTrigger: {
+        trigger: '#scene-07',
+        start: 'top 80%',
+        end: 'top 35%',
+        scrub: 0.5,
+      },
+    });
+
+    gsap.from('#camera-scene-08 .arch-flow-node', {
+      y: 22,
+      opacity: 0,
+      duration: 0.5,
+      stagger: 0.06,
+      ease: 'power2.out',
+      scrollTrigger: {
+        trigger: '#camera-scene-08',
+        start: 'top 84%',
+        once: true,
+      },
+    });
   } catch {
-    // Graceful fallback if CDN is offline: all headings remain visible at opacity 1
+    // Graceful fallback if CDN is offline
   }
 }
 
@@ -148,24 +266,30 @@ function initScene07LiveApp() {
   });
 }
 
-function bootDocumentary() {
+async function bootDocumentary() {
   initOfflineConsoleBridge();
   installMockApi();
   installPulseScheduler();
 
   initAudioControls();
-  initScene02ProblemTimeline();
-  initScene03TelemetryGraph();
-  initScene04PriorityStreams();
-  initScene05CanyonWasm();
+  const openingDiorama = document.getElementById('opening-diorama');
+  if (openingDiorama) {
+    initHeroParallax(openingDiorama, document.getElementById('opening-visual-box') || openingDiorama);
+  }
 
-  // Embed real chaos-simulator & A/B benchmark inside Scene 06
+  const controllers = {
+    scene02: initScene02ProblemTimeline(),
+    scene03: initScene03TelemetryGraph(),
+    scene04: initScene04Controller(),
+    scene05: await initScene05CanyonWasm(),
+  };
+
   initTestNetworkAndHud(document.getElementById('story-network-lab'), null);
   initScene07LiveApp();
 
   startTelemetryProbe();
   installP0AutoResume();
-  initChoreography();
+  initMovieChoreography(controllers);
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
