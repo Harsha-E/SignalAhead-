@@ -132,10 +132,10 @@ async function initMovieChoreography(controllers) {
       });
     });
 
-    // Scene 01 Camera Dolly + Truck advancing toward Tunnel Sector 4
-    const openingTruck = document.getElementById('opening-truck');
+    // Scene 01 Camera Dolly into the 2.5D WebGL Diorama
     const openingBox = document.getElementById('opening-visual-box');
-    if (openingTruck && openingBox) {
+    const openingDiorama = document.getElementById('opening-diorama');
+    if (openingBox && openingDiorama) {
       gsap.timeline({
         scrollTrigger: {
           trigger: '#scene-01',
@@ -144,8 +144,8 @@ async function initMovieChoreography(controllers) {
           scrub: 0.6,
         },
       })
-        .to(openingBox, { scale: 1.07, y: -18, ease: 'none' }, 0)
-        .to(openingTruck, { x: 255, y: -32, ease: 'none' }, 0);
+        .to(openingBox, { y: -22, ease: 'none' }, 0)
+        .to(openingDiorama, { scale: 1.12, ease: 'none' }, 0);
     }
 
     // Scene 02 Scrubbed Deterioration Timeline

@@ -78,21 +78,10 @@
 
         <div class="opening-visual" id="opening-visual-box">
           <div id="opening-diorama" class="opening-diorama-inset">
-            <img class="hero-fallback-img" src="assets/hero-color.webp" width="1024" height="1024" alt="2.5D Canyon Diorama" />
+            <img class="hero-fallback-img" src="assets/hero-color.webp" width="1024" height="1024" alt="2.5D Paper-Cut Canyon Diorama" />
             <canvas class="hero-webgl-canvas" aria-hidden="true"></canvas>
+            <div class="hero-tunnel-glow" data-depth-anchor data-u="0.736" data-v="0.434" aria-hidden="true"></div>
           </div>
-          <svg id="opening-sketch-svg" class="opening-sketch-svg" viewBox="0 0 520 110" role="img" aria-label="Courier truck approaching Tunnel Sector 4">
-            <path d="M20,76 L190,76 C250,76 280,44 350,44 L480,44" fill="none" stroke="#E2E8F0" stroke-width="10" stroke-linecap="round" />
-            <path id="opening-road-dash" d="M20,76 L190,76 C250,76 280,44 350,44 L480,44" fill="none" stroke="#1D63ED" stroke-width="2" stroke-dasharray="6 6" />
-            <path d="M405,64 L405,24 A26,22 0 0,1 457,24 L457,64 Z" fill="#0F172A" />
-            <text x="431" y="14" text-anchor="middle" font-family="monospace" font-size="9" font-weight="700" fill="#475569">SECTOR 4</text>
-            <g id="opening-truck" transform="translate(80, 46)">
-              <rect x="0" y="6" width="38" height="18" rx="3" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.8" />
-              <rect x="38" y="10" width="14" height="14" rx="2.5" fill="#1D63ED" />
-              <circle cx="10" cy="25" r="3.2" fill="#0F172A" />
-              <circle cx="43" cy="25" r="3.2" fill="#0F172A" />
-            </g>
-          </svg>
         </div>
       </div>
     </section>
@@ -223,14 +212,9 @@
           <img class="route-fallback-img" src="assets/route-color.webp" width="1200" height="896" alt="2.5D Paper-Cut Canyon Route diorama" />
           <canvas class="diorama-webgl-canvas" aria-hidden="true"></canvas>
           <div id="story-wasm-truck" class="story-wasm-truck" aria-hidden="true">
-            <div id="story-wasm-rig">
-              <svg viewBox="0 0 46 26" width="38" height="22">
-                <ellipse cx="22" cy="19" rx="17" ry="5" fill="rgba(15,23,42,0.24)" />
-                <rect x="4" y="6" width="24" height="12" rx="2.5" fill="#FFFDF8" stroke="#D8C3AE" stroke-width="1" />
-                <rect x="27" y="7" width="12" height="10" rx="2.5" fill="#1D63ED" />
-                <circle cx="11" cy="18" r="2.6" fill="#0F172A" />
-                <circle cx="33" cy="18" r="2.6" fill="#0F172A" />
-              </svg>
+            <div id="story-wasm-rig" class="doc-courier-truck">
+              <span class="courier-cargo"></span>
+              <span class="courier-cab"></span>
             </div>
           </div>
         </div>
