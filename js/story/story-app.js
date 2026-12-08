@@ -171,6 +171,10 @@ function initDeckController() {
     animateSlideTyping(activeScene);
     storyVoice.speakChapter(ch);
 
+    if (ch !== '01') {
+      document.getElementById('voice-circular-tip')?.classList.add('is-dismissed');
+    }
+
     if (ch === '01') {
       spawnHeroOutOfFrameObjects();
     }
@@ -301,11 +305,19 @@ function initVoiceControls(deckApi) {
     }
   };
 
+  const dismissVoiceTip = () => {
+    tipEl?.classList.add('is-dismissed');
+  };
+
   storyVoice.onStateChange = renderLabel;
   btn.addEventListener('click', () => {
     const on = storyVoice.toggle(deckApi.getActiveChapter());
     renderLabel(on);
+    dismissVoiceTip();
   });
+  btn.addEventListener('blur', dismissVoiceTip);
+  window.addEventListener('wheel', dismissVoiceTip, { once: true, passive: true });
+  window.addEventListener('touchstart', dismissVoiceTip, { once: true, passive: true });
 
   const closePermModal = (enableVoice) => {
     if (permModal) permModal.classList.add('is-hidden');
