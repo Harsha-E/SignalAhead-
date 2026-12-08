@@ -960,9 +960,39 @@ html[data-active-slide="07"] .param-cell {
   color: var(--slide-muted);
 }
 
-/* Keep Network Lab readable on dark Slide 06 */
-#story-network-lab {
+/* Keep Network Lab in a scrollable 16:9 viewport frame on Slide 06 */
+#story-network-lab,
+.network-lab-frame {
   color: #0f172a;
+  width: min(100%, 960px);
+  aspect-ratio: 16 / 9;
+  max-height: 54dvh;
+  margin: 0 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #fff8f1;
+  border: 1px solid var(--slide-border);
+  border-radius: 12px;
+  padding: 0.9rem;
+  box-shadow: 0 22px 48px rgba(2, 6, 23, 0.42);
+  scrollbar-width: auto;
+  scrollbar-color: var(--slide-accent) rgba(15, 23, 42, 0.14);
+}
+
+#story-network-lab::-webkit-scrollbar {
+  width: 10px;
+}
+
+#story-network-lab::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.1);
+  border-radius: 999px;
+}
+
+#story-network-lab::-webkit-scrollbar-thumb {
+  background: var(--slide-accent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 
 @media (max-width: 900px) {

@@ -192,7 +192,7 @@ function initDeckController() {
     'wheel',
     (e) => {
       if (Math.abs(e.deltaY) < 12) return;
-      const scrollable = e.target.closest('.slide-inner--scrollable');
+      const scrollable = e.target.closest('#story-network-lab, .slide-inner--scrollable');
       if (scrollable && scrollable.scrollHeight > scrollable.clientHeight + 4) {
         const atTop = scrollable.scrollTop <= 2;
         const atBottom = scrollable.scrollTop + scrollable.clientHeight >= scrollable.scrollHeight - 2;
