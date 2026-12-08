@@ -283,6 +283,45 @@ export default {
         return json({ log: (await res.json())[0] }, res.status, cors);
       }
 
+      if (pathname === '/api/tts' && request.method === 'POST') {
+        if (!env.ELEVENLABS_API_KEY) {
+          return json({ error: 'ELEVENLABS_API_KEY secret not configured' }, 503, cors);
+        }
+        const body = await request.json();
+        const text = String(body?.text || '').trim().slice(0, 600);
+        if (!text) {
+          return json({ error: 'text is required' }, 400, cors);
+        }
+        const voiceId = env.ELEVENLABS_VOICE_ID || '21m00Tcm4TlvDq8ikWAM';
+        const ttsRes = await fetch(
+          `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`,
+          {
+            method: 'POST',
+            headers: {
+              'xi-api-key': env.ELEVENLABS_API_KEY,
+              'Content-Type': 'application/json',
+              Accept: 'audio/mpeg',
+            },
+            body: JSON.stringify({
+              text,
+              model_id: 'eleven_turbo_v2_5',
+              voice_settings: { stability: 0.55, similarity_boost: 0.75 },
+            }),
+          }
+        );
+        if (!ttsRes.ok) {
+          return json({ error: 'ElevenLabs TTS upstream error' }, ttsRes.status, cors);
+        }
+        return new Response(ttsRes.body, {
+          status: 200,
+          headers: {
+            'Content-Type': 'audio/mpeg',
+            'Cache-Control': 'public, max-age=3600',
+            ...cors,
+          },
+        });
+      }
+
       return json({ error: 'Route not found' }, 404, cors);
     } catch (err) {
       return json({ error: err?.message || 'Proxy error' }, 500, cors);

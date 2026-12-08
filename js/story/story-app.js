@@ -1,11 +1,10 @@
 /**
- * Signal Ahead! — Poster-Grade Snap & Kinetic Cinema Orchestrator (story-app.js)
- * Coordinates:
- *  - Two-stage asymmetric typing entrance
- *  - Scroll-snap + GSAP ScrollTrigger multi-axis camera choreography
- *  - Physical 3D out-of-frame hero objects emerging from Scene 01 diorama
- *  - Scrubbed telemetry, P0/P1/P2 streams, and Rust/WASM canyon route
- *  - Real WebPulse runtime (chaos-simulator.js) in Scene 06 & app.html in Scene 07
+ * Signal Ahead! — 8-Slide Fixed-Viewport Fade Presentation (story-app.js)
+ * - Every scroll/wheel/swipe/key fades out the current slide and fades in the next
+ *   without scrolling the page.
+ * - Each slide has its own colour-theory palette and asymmetric "WHAT? / WHY?" typing intro.
+ * - Integrates ElevenLabs / Browser reading voice (story-voice.js), physical 3D out-of-frame
+ *   hero objects, 2.5D WebGL + Rust/WASM, live Network Lab, and synced app.html iframe.
  */
 
 import { initHeroParallax } from '../hero-parallax.js';
@@ -22,487 +21,284 @@ import {
   initScene04Controller,
   initScene05CanyonWasm,
 } from './story-scenes.js';
+import { storyVoice } from './story-voice.js';
 
-function splitKineticHeadings() {
-  const targets = document.querySelectorAll('[data-kinetic]');
-  targets.forEach((el) => {
-    const raw = el.innerHTML;
-    const lines = raw.split(/<br\s*\/?>/i);
-    el.innerHTML = lines
-      .map((line) => {
-        const words = line
-          .trim()
-          .split(/\s+/)
-          .filter(Boolean)
-          .map((w) => `<span class="k-word">${w}</span>`)
-          .join(' ');
-        return `<span class="k-line">${words}</span>`;
-      })
-      .join('');
+const HERO_SHARDS = [
+  { label: 'P0 · SA-8401', tone: 'cobalt', dir: 'top', startX: 54, startY: 54, endX: 16, endY: -18, rot: -16 },
+  { label: 'DES 15.0s Lead', tone: 'amber', dir: 'top', startX: 66, startY: 46, endX: 84, endY: -16, rot: 14 },
+  { label: 'IDB Outbox', tone: 'terracotta', dir: 'bottom', startX: 60, startY: 62, endX: 30, endY: 114, rot: 18 },
+  { label: 'WASM 1.4 KB', tone: 'obsidian', dir: 'bottom', startX: 72, startY: 58, endX: 90, endY: 112, rot: -14 },
+  { label: 'Wire-ACK', tone: 'cobalt', dir: 'top', startX: 62, startY: 50, endX: 48, endY: -15, rot: 8 },
+];
+
+let flightLoopActive = false;
+let typingCancelToken = 0;
+
+function spawnHeroOutOfFrameObjects() {
+  const layer = document.getElementById('hero-3d-flight-layer');
+  if (!layer) return;
+
+  layer.innerHTML = '';
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reducedMotion || flightLoopActive) return;
+
+  flightLoopActive = true;
+  const nowBase = performance.now();
+  const nodes = HERO_SHARDS.map((spec, idx) => {
+    const el = document.createElement('div');
+    el.className = `hero-3d-shard hero-3d-shard--${spec.tone}`;
+    el.innerHTML = `<span class="hero-3d-dot"></span><span>${spec.label}</span>`;
+    layer.appendChild(el);
+    return { el, spec, delay: idx * 780, duration: 4800 + idx * 320 };
   });
+
+  const tick = (now) => {
+    const isSlide01 = document.documentElement.dataset.activeSlide === '01';
+    if (!isSlide01 || document.hidden) {
+      layer.style.opacity = '0';
+      flightLoopActive = false;
+      return;
+    }
+    layer.style.opacity = '1';
+
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    nodes.forEach((item) => {
+      const elapsed = now - nowBase - item.delay;
+      if (elapsed < 0) {
+        item.el.style.opacity = '0';
+        return;
+      }
+      const t = (elapsed % item.duration) / item.duration;
+      const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const x = (item.spec.startX + (item.spec.endX - item.spec.startX) * ease) * (vw / 100);
+      const y = (item.spec.startY + (item.spec.endY - item.spec.startY) * ease) * (vh / 100);
+      const z = Math.sin(t * Math.PI) * 90;
+      const rotY = item.spec.rot * Math.sin(t * Math.PI);
+      const rotX = (item.spec.dir === 'top' ? 14 : -14) * t;
+      const opacity = t < 0.14 ? t / 0.14 : t > 0.84 ? (1 - t) / 0.16 : 0.96;
+
+      item.el.style.opacity = opacity.toFixed(2);
+      item.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg)`;
+    });
+
+    requestAnimationFrame(tick);
+  };
+
+  requestAnimationFrame(tick);
 }
 
-function setupChapterObserver(onActive) {
+async function typeIntoElement(el, text, speedMs, token) {
+  if (!el) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) {
+    el.textContent = text;
+    return;
+  }
+
+  el.innerHTML = '';
+  const textSpan = document.createElement('span');
+  const caret = document.createElement('span');
+  caret.className = 'type-caret';
+  el.appendChild(textSpan);
+  el.appendChild(caret);
+
+  for (let i = 1; i <= text.length; i += 1) {
+    if (typingCancelToken !== token) return;
+    textSpan.textContent = text.slice(0, i);
+    await new Promise((r) => setTimeout(r, speedMs));
+  }
+  if (typingCancelToken === token) {
+    caret.remove();
+  }
+}
+
+async function animateSlideTyping(sceneEl) {
+  if (!sceneEl) return;
+  typingCancelToken += 1;
+  const token = typingCancelToken;
+
+  const leftEl = sceneEl.querySelector('[data-type-left]');
+  const rightEl = sceneEl.querySelector('[data-type-right]');
+  const leftText = leftEl?.getAttribute('data-type-left') || '';
+  const rightText = rightEl?.getAttribute('data-type-right') || '';
+
+  if (rightEl) rightEl.textContent = '';
+  await typeIntoElement(leftEl, leftText, 18, token);
+  if (typingCancelToken !== token) return;
+  await typeIntoElement(rightEl, rightText, 15, token);
+}
+
+function initDeckController() {
   const scenes = Array.from(document.querySelectorAll('.doc-scene[data-chapter]'));
   const railLinks = Array.from(document.querySelectorAll('.chapter-rail-link'));
+  const progressBar = document.getElementById('movie-progress-bar');
 
-  function setActive(ch) {
+  let activeIndex = 0;
+  let lastTransitionAt = 0;
+  let touchStartY = null;
+
+  function goToSlide(nextIndex, { updateHash = true } = {}) {
+    const clamped = Math.max(0, Math.min(scenes.length - 1, nextIndex));
+    if (clamped === activeIndex && scenes[clamped].classList.contains('is-active')) {
+      return;
+    }
+
+    activeIndex = clamped;
+    const activeScene = scenes[activeIndex];
+    const ch = activeScene.dataset.chapter || '01';
+
+    document.documentElement.dataset.activeSlide = ch;
+    scenes.forEach((s, i) => {
+      const isMatch = i === activeIndex;
+      s.classList.toggle('is-active', isMatch);
+      s.setAttribute('aria-hidden', String(!isMatch));
+    });
+
     railLinks.forEach((link) => {
       link.classList.toggle('is-active', link.dataset.chapterTarget === ch);
     });
-    if (typeof onActive === 'function') onActive(ch);
-  }
 
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setActive(entry.target.dataset.chapter);
-          }
-        }
-      },
-      { rootMargin: '-35% 0px -45% 0px', threshold: 0.05 }
-    );
-    scenes.forEach((s) => io.observe(s));
-  }
-}
-
-function runCinemaEntrance(onSettled) {
-  const overlay = document.getElementById('cinema-entrance');
-  const text1El = document.getElementById('entrance-text-1');
-  const text2El = document.getElementById('entrance-text-2');
-  const caret1 = document.getElementById('entrance-caret-1');
-  const caret2 = document.getElementById('entrance-caret-2');
-  const stage2El = document.getElementById('entrance-stage-2');
-  const skipBtn = document.getElementById('entrance-skip-btn');
-
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!overlay || !text1El || !text2El || reducedMotion) {
-    if (overlay) overlay.classList.add('is-gone');
-    onSettled?.();
-    return;
-  }
-
-  let finished = false;
-  let timerId = 0;
-
-  const cleanupListeners = () => {
-    overlay.removeEventListener('click', skipNow);
-    skipBtn?.removeEventListener('click', skipNow);
-    window.removeEventListener('wheel', skipNow);
-    window.removeEventListener('touchstart', skipNow);
-    window.removeEventListener('keydown', onKeyDown);
-  };
-
-  const finishEntrance = () => {
-    if (finished) return;
-    finished = true;
-    clearTimeout(timerId);
-    cleanupListeners();
-    overlay.classList.add('is-exiting');
-    setTimeout(() => {
-      overlay.classList.add('is-gone');
-      onSettled?.();
-    }, 520);
-  };
-
-  const skipNow = (e) => {
-    if (e?.type === 'click') e.stopPropagation();
-    finishEntrance();
-  };
-
-  const onKeyDown = (e) => {
-    if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
-      finishEntrance();
-    }
-  };
-
-  overlay.addEventListener('click', skipNow);
-  skipBtn?.addEventListener('click', skipNow);
-  window.addEventListener('wheel', skipNow, { passive: true, once: true });
-  window.addEventListener('touchstart', skipNow, { passive: true, once: true });
-  window.addEventListener('keydown', onKeyDown);
-
-  const line1 = 'WHY? WHAT? WHEN SIGNAL VANISHES.';
-  const line2 = 'PREDICTIVE TELEMETRY · 15S AHEAD.';
-
-  const typeString = (el, str, speedMs, done) => {
-    let idx = 0;
-    const step = () => {
-      if (finished) return;
-      idx += 1;
-      el.textContent = str.slice(0, idx);
-      if (idx < str.length) {
-        const ch = str[idx - 1];
-        const pause = ch === '?' || ch === '.' ? speedMs * 4.5 : speedMs;
-        timerId = setTimeout(step, pause);
-      } else {
-        done?.();
-      }
-    };
-    timerId = setTimeout(step, 180);
-  };
-
-  typeString(text1El, line1, 30, () => {
-    if (finished) return;
-    caret1?.classList.add('is-done');
-    stage2El?.classList.add('is-active');
-    typeString(text2El, line2, 26, () => {
-      if (finished) return;
-      timerId = setTimeout(() => {
-        caret2?.classList.add('is-done');
-        finishEntrance();
-      }, 540);
-    });
-  });
-}
-
-function spawnHeroOutOfFrameObjects(gsap, ScrollTrigger) {
-  const layer = document.getElementById('hero-3d-flight-layer');
-  const diorama = document.getElementById('opening-diorama') || document.getElementById('opening-visual-box');
-  if (!layer || !diorama) return;
-
-  layer.innerHTML = '';
-
-  const specs = [
-    {
-      variant: 'cobalt',
-      tag: 'P0 // OUTBOX',
-      val: '14ms · ACK',
-      exitEdge: 'top',
-      dx: -240,
-      rx: 28,
-      ry: -34,
-      rz: -16,
-      duration: 6.4,
-      delay: 0.15,
-    },
-    {
-      variant: 'amber',
-      tag: 'EWMA // SLOPE',
-      val: '+18.4 ms/s',
-      exitEdge: 'top',
-      dx: 160,
-      rx: -24,
-      ry: 32,
-      rz: 14,
-      duration: 7.2,
-      delay: 1.35,
-    },
-    {
-      variant: 'terracotta',
-      tag: 'CANYON // SEC 04',
-      val: 'OCCLUSION',
-      exitEdge: 'bottom',
-      dx: -180,
-      rx: 34,
-      ry: 26,
-      rz: -22,
-      duration: 6.8,
-      delay: 0.75,
-    },
-    {
-      variant: 'obsidian',
-      tag: 'IDB // BUFFER',
-      val: 'QUEUE 03',
-      exitEdge: 'bottom',
-      dx: 210,
-      rx: -30,
-      ry: -28,
-      rz: 18,
-      duration: 7.5,
-      delay: 2.1,
-    },
-    {
-      variant: 'cobalt',
-      tag: 'HORIZON // 15S',
-      val: 'PRE-STAGE',
-      exitEdge: 'top',
-      dx: -45,
-      rx: 20,
-      ry: 38,
-      rz: -9,
-      duration: 8.1,
-      delay: 2.85,
-    },
-  ];
-
-  const launchShard = (spec, index) => {
-    const el = document.createElement('div');
-    el.className = `hero-3d-shard hero-3d-shard--${spec.variant}`;
-    el.innerHTML = `<span class="hero-3d-shard-tag">${spec.tag}</span><span class="hero-3d-shard-val">${spec.val}</span>`;
-    layer.appendChild(el);
-
-    const runCycle = () => {
-      const rect = diorama.getBoundingClientRect();
-      const originX = rect.left + rect.width * (0.28 + ((index * 0.17) % 0.48));
-      const originY = rect.top + rect.height * (0.26 + ((index * 0.19) % 0.44));
-      const endY = spec.exitEdge === 'top' ? -220 : window.innerHeight + 220;
-
-      gsap.fromTo(
-        el,
-        {
-          x: originX,
-          y: originY,
-          z: -160,
-          scale: 0.42,
-          opacity: 0,
-          rotateX: spec.rx * -0.8,
-          rotateY: spec.ry * -0.8,
-          rotateZ: spec.rz * -0.5,
-        },
-        {
-          x: originX + spec.dx,
-          y: endY,
-          z: 240,
-          scale: 1.08,
-          opacity: 1,
-          rotateX: spec.rx,
-          rotateY: spec.ry,
-          rotateZ: spec.rz,
-          duration: spec.duration,
-          delay: spec.delay,
-          ease: 'power1.inOut',
-          keyframes: {
-            opacity: [0, 0.96, 0.96, 0.85],
-          },
-          onComplete: () => {
-            spec.delay = 0.65;
-            if (!layer.classList.contains('is-hidden')) {
-              runCycle();
-            } else {
-              gsap.set(el, { opacity: 0 });
-            }
-          },
-        }
-      );
-    };
-
-    runCycle();
-  };
-
-  specs.forEach(launchShard);
-
-  ScrollTrigger.create({
-    trigger: '#scene-01',
-    start: 'top top',
-    end: 'bottom 30%',
-    onLeave: () => layer.classList.add('is-hidden'),
-    onEnterBack: () => {
-      layer.classList.remove('is-hidden');
-    },
-  });
-}
-
-async function initMovieChoreography(controllers) {
-  splitKineticHeadings();
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  setupChapterObserver();
-
-  if (reducedMotion) {
-    runCinemaEntrance();
-    return;
-  }
-
-  try {
-    const [{ gsap }, { ScrollTrigger }] = await Promise.all([
-      import('https://cdn.jsdelivr.net/npm/gsap@3.12.5/+esm'),
-      import('https://cdn.jsdelivr.net/npm/gsap@3.12.5/ScrollTrigger/+esm'),
-    ]);
-    gsap.registerPlugin(ScrollTrigger);
-
-    // Smooth anchor navigation for chapter rail & topbar links
-    document.querySelectorAll('a[href^="#scene-"]').forEach((anchor) => {
-      anchor.addEventListener('click', (e) => {
-        const target = document.querySelector(anchor.getAttribute('href'));
-        if (target) {
-          e.preventDefault();
-          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      });
-    });
-
-    // Global top movie progress hairline
-    const progressBar = document.getElementById('movie-progress-bar');
     if (progressBar) {
-      gsap.to(progressBar, {
-        scaleX: 1,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: document.body,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: true,
-        },
-      });
+      progressBar.style.transform = `scaleX(${((activeIndex + 1) / scenes.length).toFixed(4)})`;
     }
 
-    // Kinetic word-mask reveals triggered at each chapter snap point
-    document.querySelectorAll('[data-kinetic]').forEach((heading) => {
-      const words = heading.querySelectorAll('.k-word');
-      if (!words.length) return;
-      gsap.from(words, {
-        yPercent: 108,
-        opacity: 0,
-        duration: 0.72,
-        ease: 'power3.out',
-        stagger: 0.04,
-        scrollTrigger: {
-          trigger: heading,
-          start: 'top 84%',
-          toggleActions: 'play none none reverse',
-        },
-      });
-    });
-
-    // Multi-axis camera choreography at each chapter snap point
-    const cameraRigs = [
-      { id: '#camera-scene-02', y: 28, rotateX: 4, rotateY: -2, scale: 0.96 },
-      { id: '#camera-scene-03', y: 26, rotateX: -3, rotateY: 2.5, scale: 0.96 },
-      { id: '#camera-scene-04', y: 28, rotateX: 3.5, rotateY: 1.5, scale: 0.96 },
-      { id: '#story-network-lab', y: 24, rotateX: 2.5, rotateY: -1.5, scale: 0.97 },
-    ];
-    cameraRigs.forEach((rig) => {
-      const el = document.querySelector(rig.id);
-      if (!el) return;
-      gsap.from(el, {
-        y: rig.y,
-        rotateX: rig.rotateX,
-        rotateY: rig.rotateY,
-        scale: rig.scale,
-        opacity: 0.88,
-        duration: 0.75,
-        ease: 'power3.out',
-        scrollTrigger: {
-          trigger: el,
-          start: 'top 78%',
-          toggleActions: 'play none none reverse',
-        },
-      });
-    });
-
-    // Scene 01 Camera Dolly into the 2.5D WebGL Diorama
-    const openingBox = document.getElementById('opening-visual-box');
-    const openingDiorama = document.getElementById('opening-diorama');
-    if (openingBox && openingDiorama) {
-      gsap.timeline({
-        scrollTrigger: {
-          trigger: '#scene-01',
-          start: 'top top',
-          end: 'bottom top',
-          scrub: 0.6,
-        },
-      })
-        .to(openingBox, { y: -22, ease: 'none' }, 0)
-        .to(openingDiorama, { scale: 1.12, ease: 'none' }, 0);
+    if (updateHash && window.location.hash !== `#${activeScene.id}`) {
+      history.replaceState(null, '', `#${activeScene.id}`);
     }
 
-    // Scene 02 Scrubbed Deterioration Timeline
-    let lastPhase = 'healthy';
-    ScrollTrigger.create({
-      trigger: '#scene-02',
-      start: 'top 65%',
-      end: 'bottom 35%',
-      scrub: true,
-      onUpdate: (self) => {
-        const p = self.progress;
-        const nextPhase = p < 0.34 ? 'healthy' : p < 0.68 ? 'degrading' : 'deadzone';
-        if (nextPhase !== lastPhase) {
-          lastPhase = nextPhase;
-          controllers.scene02?.selectPhase(nextPhase);
-        }
-      },
-    });
+    animateSlideTyping(activeScene);
+    storyVoice.speakChapter(ch);
 
-    // Scene 03 Scrubbed RTT Projection Curve
-    ScrollTrigger.create({
-      trigger: '#scene-03',
-      start: 'top 65%',
-      end: 'bottom 35%',
-      scrub: true,
-      onUpdate: (self) => {
-        controllers.scene03?.setScrubProgress(self.progress);
-      },
-    });
-
-    // Scene 04 Scrubbed P0/P1/P2 Stream States
-    ScrollTrigger.create({
-      trigger: '#scene-04',
-      start: 'top 65%',
-      end: 'bottom 35%',
-      scrub: true,
-      onUpdate: (self) => {
-        controllers.scene04?.setStateFromScroll(self.progress);
-      },
-    });
-
-    // Scene 05 Camera Push-in + Rust/WASM Truck Scrubbing through Tunnel Sector 4
-    const routeStage = document.getElementById('story-route-stage');
-    if (routeStage) {
-      gsap.fromTo(
-        routeStage,
-        { scale: 0.96, rotateX: 3 },
-        {
-          scale: 1.03,
-          rotateX: 0,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '#scene-05',
-            start: 'top 75%',
-            end: 'bottom 25%',
-            scrub: 0.6,
-            onUpdate: (self) => {
-              controllers.scene05?.setScrollProgress(self.progress);
-            },
-          },
-        }
-      );
+    if (ch === '01') {
+      spawnHeroOutOfFrameObjects();
     }
-
-    // Scene 07 & Scene 08 Camera Reveal
-    gsap.from('#camera-scene-07', {
-      scale: 0.95,
-      y: 28,
-      opacity: 0.85,
-      ease: 'power2.out',
-      scrollTrigger: {
-        trigger: '#scene-07',
-        start: 'top 80%',
-        end: 'top 35%',
-        scrub: 0.5,
-      },
-    });
-
-    gsap.from('#camera-scene-08 .arch-flow-node', {
-      y: 22,
-      opacity: 0,
-      duration: 0.5,
-      stagger: 0.06,
-      ease: 'power2.out',
-      scrollTrigger: {
-        trigger: '#camera-scene-08',
-        start: 'top 84%',
-        toggleActions: 'play none none reverse',
-      },
-    });
-
-    // Run Two-Stage Entrance, then settle Scene 01 + spawn out-of-frame 3D shards
-    runCinemaEntrance(() => {
-      gsap.from('#camera-scene-01', {
-        y: 24,
-        scale: 0.97,
-        opacity: 0.88,
-        duration: 0.8,
-        ease: 'power3.out',
-      });
-      spawnHeroOutOfFrameObjects(gsap, ScrollTrigger);
-    });
-  } catch {
-    // Graceful fallback if CDN is offline
-    runCinemaEntrance();
   }
+
+  function stepSlide(delta) {
+    const now = performance.now();
+    if (now - lastTransitionAt < 580) return;
+    lastTransitionAt = now;
+    goToSlide(activeIndex + delta);
+  }
+
+  // Wheel / Trackpad: fade between slides without scrolling the page
+  window.addEventListener(
+    'wheel',
+    (e) => {
+      if (Math.abs(e.deltaY) < 12) return;
+      const scrollable = e.target.closest('.slide-inner--scrollable');
+      if (scrollable && scrollable.scrollHeight > scrollable.clientHeight + 4) {
+        const atTop = scrollable.scrollTop <= 2;
+        const atBottom = scrollable.scrollTop + scrollable.clientHeight >= scrollable.scrollHeight - 2;
+        if ((e.deltaY < 0 && !atTop) || (e.deltaY > 0 && !atBottom)) {
+          return;
+        }
+      }
+      e.preventDefault();
+      stepSlide(e.deltaY > 0 ? 1 : -1);
+    },
+    { passive: false }
+  );
+
+  // Touch swipe navigation
+  window.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length === 1) touchStartY = e.touches[0].clientY;
+    },
+    { passive: true }
+  );
+
+  window.addEventListener(
+    'touchend',
+    (e) => {
+      if (touchStartY === null || !e.changedTouches.length) return;
+      const dy = touchStartY - e.changedTouches[0].clientY;
+      touchStartY = null;
+      if (Math.abs(dy) > 44) {
+        stepSlide(dy > 0 ? 1 : -1);
+      }
+    },
+    { passive: true }
+  );
+
+  // Keyboard navigation
+  window.addEventListener('keydown', (e) => {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
+      e.preventDefault();
+      stepSlide(1);
+    } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+      e.preventDefault();
+      stepSlide(-1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      goToSlide(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      goToSlide(scenes.length - 1);
+    }
+  });
+
+  // Rail & Jump links
+  railLinks.forEach((link) => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      const idx = scenes.findIndex((s) => s.dataset.chapter === link.dataset.chapterTarget);
+      if (idx >= 0) goToSlide(idx);
+    });
+  });
+
+  document.querySelectorAll('[data-slide-jump]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      const target = el.getAttribute('data-slide-jump');
+      const idx = scenes.findIndex((s) => s.dataset.chapter === target);
+      if (idx >= 0) goToSlide(idx);
+    });
+  });
+
+  document.querySelectorAll('[data-slide-next]').forEach((el) => {
+    el.addEventListener('click', () => stepSlide(1));
+  });
+
+  window.addEventListener('hashchange', () => {
+    const id = window.location.hash.replace('#', '');
+    const idx = scenes.findIndex((s) => s.id === id);
+    if (idx >= 0) goToSlide(idx, { updateHash: false });
+  });
+
+  // Initial slide from URL hash (or 01)
+  const initialId = window.location.hash.replace('#', '');
+  const initialIdx = Math.max(0, scenes.findIndex((s) => s.id === initialId));
+  activeIndex = -1;
+  goToSlide(initialIdx, { updateHash: false });
+
+  return {
+    getActiveChapter: () => scenes[activeIndex]?.dataset.chapter || '01',
+    goToSlide,
+  };
+}
+
+function initVoiceControls(deckApi) {
+  const btn = document.getElementById('doc-voice-toggle');
+  if (!btn) return;
+
+  const renderLabel = (on) => {
+    btn.setAttribute('aria-pressed', String(on));
+    const span = btn.querySelector('span');
+    if (span) span.textContent = on ? 'Voice: On' : 'Voice: Off';
+  };
+
+  storyVoice.onStateChange = renderLabel;
+  btn.addEventListener('click', () => {
+    const on = storyVoice.toggle(deckApi.getActiveChapter());
+    renderLabel(on);
+  });
 }
 
 function initScene07LiveApp() {
@@ -522,7 +318,7 @@ function initScene07LiveApp() {
         window.location.origin
       );
     } catch {
-      // Ignore cross-origin or unready iframe
+      // Ignore unready iframe
     }
   };
 
@@ -548,19 +344,19 @@ async function bootDocumentary() {
     initHeroParallax(openingDiorama, document.getElementById('opening-visual-box') || openingDiorama);
   }
 
-  const controllers = {
-    scene02: initScene02ProblemTimeline(),
-    scene03: initScene03TelemetryGraph(),
-    scene04: initScene04Controller(),
-    scene05: await initScene05CanyonWasm(),
-  };
+  initScene02ProblemTimeline();
+  initScene03TelemetryGraph();
+  initScene04Controller();
+  await initScene05CanyonWasm();
 
   initTestNetworkAndHud(document.getElementById('story-network-lab'), null);
   initScene07LiveApp();
 
+  const deckApi = initDeckController();
+  initVoiceControls(deckApi);
+
   startTelemetryProbe();
   installP0AutoResume();
-  initMovieChoreography(controllers);
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});

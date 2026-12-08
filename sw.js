@@ -6,7 +6,7 @@
  * persists them in IndexedDB so wake-ups preserve current adaptation state.
  */
 
-const CACHE_NAME = 'signal-ahead-shell-v30';
+const CACHE_NAME = 'signal-ahead-shell-v31';
 const SW_DB_NAME = 'signal_ahead_sw_meta';
 const SW_STORE = 'sw_state';
 
@@ -21,6 +21,7 @@ const SHELL_ASSETS = [
   './js/app.js',
   './js/story/story-app.js',
   './js/story/story-scenes.js',
+  './js/story/story-voice.js',
   './js/state.js',
   './js/api-config.js',
   './js/rbac.js',

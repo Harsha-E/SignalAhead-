@@ -346,15 +346,13 @@ export function initScene04Controller() {
 
 export async function initScene05CanyonWasm() {
   const stageEl = document.getElementById('story-route-stage');
-  const truckEl = document.getElementById('story-wasm-truck');
-  const rigEl = document.getElementById('story-wasm-rig');
   const progOut = document.getElementById('wasm-readout-progress');
   const uvOut = document.getElementById('wasm-readout-uv');
   const angleOut = document.getElementById('wasm-readout-angle');
   const tunnelOut = document.getElementById('wasm-readout-tunnel');
   const engineOut = document.getElementById('wasm-readout-engine');
 
-  if (!stageEl || !truckEl) return;
+  if (!stageEl) return;
 
   await initWasmEngine();
   if (engineOut) {
@@ -364,7 +362,6 @@ export async function initScene05CanyonWasm() {
   let progress = 0.08;
   let scrollOverrideProgress = null;
   let lastNow = performance.now();
-  let wasInTunnel = false;
 
   initDepthDiorama(stageEl, {
     interactionScopeEl: stageEl,
@@ -385,18 +382,6 @@ export async function initScene05CanyonWasm() {
       const { u, v } = sampleRouteSpline(progress);
       const depth = sampleDepth ? sampleDepth(u, v) : 0.45;
       const frame = wasmEvalTruckFrame(progress, depth, ox, oy, stageWidth, stageHeight, evalRouteFallback);
-
-      truckEl.style.transform = `translate3d(${frame.px.toFixed(1)}px, ${frame.py.toFixed(1)}px, 0) translate(-50%, -60%)`;
-      truckEl.classList.toggle('is-in-tunnel', frame.inTunnel);
-
-      if (rigEl) {
-        const flipY = Math.abs(frame.angleDeg) > 90 ? -1 : 1;
-        rigEl.style.transform = `rotate(${frame.angleDeg.toFixed(1)}deg) scaleY(${flipY})`;
-      }
-
-      if (frame.inTunnel !== wasInTunnel) {
-        wasInTunnel = frame.inTunnel;
-      }
 
       if (progOut) progOut.textContent = `${Math.round(progress * 100)}%`;
       if (uvOut) uvOut.textContent = `(${frame.u.toFixed(3)}, ${frame.v.toFixed(3)})`;
