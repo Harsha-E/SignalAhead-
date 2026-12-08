@@ -78,5 +78,14 @@ create table if not exists public.telemetry_logs (
   created_at timestamptz not null default now()
 );
 
+-- Dispatcher / Admin audit trail
+create table if not exists public.audit_logs (
+  id text primary key,
+  actor text not null default 'system',
+  action text not null,
+  detail text not null default '',
+  created_at timestamptz not null default now()
+);
+
 -- Create a public read / worker-write bucket for POD photos if using Supabase Storage:
 -- insert into storage.buckets (id, name, public) values ('pod-photos', 'pod-photos', true) on conflict do nothing;

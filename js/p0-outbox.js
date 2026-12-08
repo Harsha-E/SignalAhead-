@@ -102,7 +102,8 @@ export async function executeWithP0Durability({ orderId, actor }) {
     } catch (err) {
       baseRecord.lastError = err?.message || 'Transport error';
       if (attempt < MAX_RETRIES) {
-        await new Promise((r) => setTimeout(r, delayMs));
+        const jitteredDelayMs = Math.round(Math.random() * Math.min(2400, delayMs));
+        await new Promise((r) => setTimeout(r, jitteredDelayMs));
         delayMs = Math.min(2400, delayMs * 2);
       }
     }

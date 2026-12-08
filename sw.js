@@ -6,7 +6,7 @@
  * persists them in IndexedDB so wake-ups preserve current adaptation state.
  */
 
-const CACHE_NAME = 'signal-ahead-shell-v26';
+const CACHE_NAME = 'signal-ahead-shell-v30';
 const SW_DB_NAME = 'signal_ahead_sw_meta';
 const SW_STORE = 'sw_state';
 
@@ -14,16 +14,12 @@ const SHELL_ASSETS = [
   './',
   './index.html',
   './app.html',
-  './story.html',
   './css/tokens.css',
   './css/base.css',
   './css/sections.css',
-  './css/portfolio.css',
   './css/story-doc.css',
   './js/app.js',
-  './js/portfolio.js',
   './js/story/story-app.js',
-  './js/story/story-audio.js',
   './js/story/story-scenes.js',
   './js/state.js',
   './js/api-config.js',
@@ -33,7 +29,6 @@ const SHELL_ASSETS = [
   './js/wasm-engine.js',
   './js/mock-api.js',
   './js/p0-outbox.js',
-  './js/views/auth-modal.js',
   './js/views/track-view.js',
   './js/views/orders-view.js',
   './js/views/photos-view.js',
@@ -41,7 +36,9 @@ const SHELL_ASSETS = [
   './js/webpulse/pulse-scheduler.js',
   './js/webpulse/chaos-simulator.js',
   './assets/hero-low.webp',
+  './assets/hero-depth.webp',
   './assets/route-low.webp',
+  './assets/route-depth.webp',
   './assets/pod-photo-1-tiny.webp',
   './assets/pod-photo-2-tiny.webp',
   './assets/pod-photo-3-tiny.webp',
@@ -156,16 +153,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigation fallback for offline resilience
+  // Navigation fallback for offline resilience (preserve separate index.html vs app.html routes)
   if (request.mode === 'navigate') {
+    const navCacheKey = url.pathname.endsWith('/app.html') ? './app.html' : './index.html';
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((res) => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone));
+          if (res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(navCacheKey, clone));
+          }
           return res;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match(navCacheKey))
     );
     return;
   }

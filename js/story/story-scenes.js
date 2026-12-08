@@ -2,14 +2,20 @@
  * Signal Ahead! — Interactive Documentary Scenes (story-scenes.js)
  * Powers:
  *  - Scene 02: Interactive Problem Deterioration Timeline
- *  - Scene 03: Measured vs. 12s Projected RTT Graph (real telemetry-probe thresholds)
+ *  - Scene 03: Measured vs. 15s Projected RTT Graph (real telemetry-probe thresholds)
  *  - Scene 04: Three-Tier P0/P1/P2 Stream Reaction & Recovery Simulator
  *  - Scene 05: Real 2.5D WebGL Canyon Route + Rust/WASM (canyon_engine.wasm) Truck Kinematics
  */
 
 import { initDepthDiorama } from '../hero-parallax.js';
-import { initWasmEngine, isWasmReady, wasmEvalTruckFrame, wasmStepTruckProgress } from '../wasm-engine.js';
-import { docAudio } from './story-audio.js';
+import {
+  evalRouteFallback,
+  initWasmEngine,
+  isWasmReady,
+  sampleRouteSpline,
+  wasmEvalTruckFrame,
+  wasmStepTruckProgress,
+} from '../wasm-engine.js';
 
 export function initScene02ProblemTimeline() {
   const btns = Array.from(document.querySelectorAll('[data-problem-phase]'));
@@ -58,8 +64,6 @@ export function initScene02ProblemTimeline() {
       dotEl.className = `signal-indicator ${data.cls}`;
     }
     btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.problemPhase === key)));
-    docAudio.setAtmosphere(key === 'deadzone' ? 'tunnel' : key === 'degrading' ? 'predicted' : 'healthy');
-    docAudio.playCue(key === 'deadzone' ? 'tunnel' : 'ping');
   }
 
   btns.forEach((btn) => {
@@ -83,8 +87,8 @@ export function initScene03TelemetryGraph() {
   let step = 0;
   let timer = null;
 
-  // Illustrative step sequences matching telemetry-probe.js thresholds
-  // (Slope >= 10 ms/s across 3 samples & Projected >= 285ms -> Predicted; 2-of-3 >= 420ms -> Degraded)
+  // Illustrative step sequences matching telemetry-probe.js DES thresholds
+  // (DES Slope >= 9 ms/s across 2 samples & Projected >= 275ms -> Predicted; 2-of-3 >= 420ms -> Degraded)
   const TUNNEL_MEASURED = [44, 48, 56, 72, 95, 126, 162, 205, 248, 294, 342, 392, 445, 520, 640];
   const SUDDEN_MEASURED = [42, 44, 43, 45, 42, 44, 43, 880, 900, 920, 910, 46, 44, 42, 42];
 
@@ -93,7 +97,7 @@ export function initScene03TelemetryGraph() {
     const projected = measured.map((val, i) => {
       if (i < 2) return val;
       const slope = (measured[i] - measured[i - 2]) / 2;
-      return Math.min(950, Math.max(0, Math.round(val + slope * 12)));
+      return Math.min(950, Math.max(0, Math.round(val + slope * 15)));
     });
     return { measured, projected };
   }
@@ -115,7 +119,7 @@ export function initScene03TelemetryGraph() {
     const toY = (val) => padY + plotH - (Math.min(maxY, val) / maxY) * plotH;
     const toX = (idx) => padX + (idx / (series.length - 1)) * plotW;
 
-    // Reference threshold lines (420ms Degraded, 285ms Predicted)
+    // Reference threshold lines (420ms Degraded, 275ms Predicted)
     ctx.setLineDash([4, 4]);
     ctx.strokeStyle = 'rgba(185, 28, 28, 0.45)';
     ctx.beginPath();
@@ -125,15 +129,18 @@ export function initScene03TelemetryGraph() {
 
     ctx.strokeStyle = 'rgba(180, 83, 9, 0.45)';
     ctx.beginPath();
-    ctx.moveTo(padX, toY(285));
-    ctx.lineTo(w - padX, toY(285));
+    ctx.moveTo(padX, toY(275));
+    ctx.lineTo(w - padX, toY(275));
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = '#475569';
+    ctx.fillStyle = '#1D63ED';
     ctx.font = '11px monospace';
+    ctx.fillText('15s Projected RTT', padX + 4, padY + 10);
+    ctx.fillStyle = '#475569';
+    ctx.fillText('DES Slope (>= 9 ms/s)', padX + 140, padY + 10);
     ctx.fillText('420ms Degraded', padX + 4, toY(420) - 5);
-    ctx.fillText('285ms Predicted', padX + 4, toY(285) - 5);
+    ctx.fillText('275ms Predicted', padX + 4, toY(275) - 5);
 
     // Projected RTT (dashed electric blue)
     ctx.strokeStyle = '#1D63ED';
@@ -171,9 +178,9 @@ export function initScene03TelemetryGraph() {
 
     if (mode === 'tunnel') {
       const stateLabel =
-        lastVal >= 420 ? 'Degraded (2-of-3 guard)' : lastProj >= 285 && slope >= 10 ? 'Predicted (Early Warning)' : 'Healthy';
+        lastVal >= 420 ? 'Degraded (2-of-3 guard)' : lastProj >= 275 && slope >= 9 ? 'Predicted (15s DES Early Warning)' : 'Healthy';
       if (statusEl) statusEl.textContent = stateLabel;
-      if (outcomeEl) outcomeEl.textContent = lastProj >= 285 ? 'True Positive Precursor' : 'Monitoring 1 Hz';
+      if (outcomeEl) outcomeEl.textContent = lastProj >= 275 ? 'True Positive Precursor (15s)' : 'Monitoring 1 Hz';
     } else {
       const stateLabel = lastVal >= 420 ? 'Degraded (Instant Drop)' : 'Healthy';
       if (statusEl) statusEl.textContent = stateLabel;
@@ -200,7 +207,6 @@ export function initScene03TelemetryGraph() {
   scenarioBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       scenarioBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-      docAudio.playCue('ping');
       runAnimation(btn.dataset.telemetryDemo);
     });
   });
@@ -230,6 +236,7 @@ export function initScene04PriorityStreams() {
   let state = 'healthy';
   let pos = { p0: 0, p1: 0, p2: 0 };
   let rafId = null;
+  let isVisible = true;
 
   const LABELS = {
     healthy: {
@@ -261,11 +268,13 @@ export function initScene04PriorityStreams() {
     if (p1Status) p1Status.textContent = text.p1;
     if (p2Status) p2Status.textContent = text.p2;
     btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.streamState === next)));
-    docAudio.setAtmosphere(next === 'degraded' ? 'degraded' : next === 'predicted' ? 'predicted' : 'healthy');
-    docAudio.playCue(next === 'recover' ? 'confirm' : next === 'degraded' ? 'tunnel' : 'ping');
   }
 
   function tick() {
+    if (!isVisible) {
+      rafId = null;
+      return;
+    }
     const speedP0 = state === 'degraded' ? 0 : state === 'recover' ? 3.2 : 2.4;
     const speedP1 = state === 'degraded' ? 0 : state === 'predicted' ? 0.9 : 1.8;
     const speedP2 = state === 'degraded' || state === 'predicted' ? 0 : state === 'recover' ? 2.2 : 1.5;
@@ -293,11 +302,30 @@ export function initScene04PriorityStreams() {
 
   setStreamState('healthy');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sceneEl = document.getElementById('scene-04');
+  let io = null;
   if (!reduced) {
-    rafId = requestAnimationFrame(tick);
+    if (sceneEl && 'IntersectionObserver' in window) {
+      io = new IntersectionObserver(
+        (entries) => {
+          isVisible = entries.some((e) => e.isIntersecting);
+          if (isVisible && !rafId) {
+            rafId = requestAnimationFrame(tick);
+          } else if (!isVisible && rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+        },
+        { threshold: 0.05 }
+      );
+      io.observe(sceneEl);
+    } else {
+      rafId = requestAnimationFrame(tick);
+    }
   }
   return () => {
     if (rafId) cancelAnimationFrame(rafId);
+    if (io) io.disconnect();
   };
 }
 
@@ -338,15 +366,6 @@ export async function initScene05CanyonWasm() {
   let lastNow = performance.now();
   let wasInTunnel = false;
 
-  const jsFallback = (p, depth, ox, oy, w, h) => ({
-    u: 0.378 + p * 0.4,
-    v: 0.728 - p * 0.4,
-    angleDeg: -24,
-    inTunnel: p >= 0.735 && p <= 0.812,
-    px: (0.378 + p * 0.4) * w + ox * depth * w,
-    py: (0.728 - p * 0.4) * h + oy * depth * h,
-  });
-
   initDepthDiorama(stageEl, {
     interactionScopeEl: stageEl,
     colorSrc: 'assets/route-color.webp',
@@ -363,8 +382,9 @@ export async function initScene05CanyonWasm() {
         progress = wasmStepTruckProgress(progress, target, 62, dt, false);
       }
 
-      const depth = sampleDepth ? sampleDepth(0.5, 0.5) : 0.45;
-      const frame = wasmEvalTruckFrame(progress, depth, ox, oy, stageWidth, stageHeight, jsFallback);
+      const { u, v } = sampleRouteSpline(progress);
+      const depth = sampleDepth ? sampleDepth(u, v) : 0.45;
+      const frame = wasmEvalTruckFrame(progress, depth, ox, oy, stageWidth, stageHeight, evalRouteFallback);
 
       truckEl.style.transform = `translate3d(${frame.px.toFixed(1)}px, ${frame.py.toFixed(1)}px, 0) translate(-50%, -60%)`;
       truckEl.classList.toggle('is-in-tunnel', frame.inTunnel);
@@ -376,9 +396,6 @@ export async function initScene05CanyonWasm() {
 
       if (frame.inTunnel !== wasInTunnel) {
         wasInTunnel = frame.inTunnel;
-        if (frame.inTunnel) {
-          docAudio.playCue('tunnel');
-        }
       }
 
       if (progOut) progOut.textContent = `${Math.round(progress * 100)}%`;

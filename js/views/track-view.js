@@ -15,7 +15,9 @@ import {
   subscribe,
 } from '../state.js';
 import {
+  evalRouteFallback,
   initWasmEngine,
+  sampleRouteSpline,
   wasmEvalTruckFrame,
   wasmStepTruckProgress,
 } from '../wasm-engine.js';
@@ -28,75 +30,6 @@ const CANYON_STOPS = [
   { id: 'stop-3', name: 'Sector 4 Gate', progress: 0.65, detail: 'Dead-zone buffer (10–15s lead)', side: 'bottom' },
   { id: 'stop-4', name: 'Mesa Ridge Sector 4', progress: 0.91, detail: 'Final drop zone', side: 'bottom' },
 ];
-
-// Calibrated UV waypoints tracing the cream ribbon road in assets/route-color.webp
-const ROUTE_SPLINE_POINTS = [
-  { t: 0.0, u: 0.378, v: 0.728 },
-  { t: 0.08, u: 0.432, v: 0.688 },
-  { t: 0.16, u: 0.456, v: 0.635 },
-  { t: 0.25, u: 0.415, v: 0.580 },
-  { t: 0.34, u: 0.354, v: 0.525 },
-  { t: 0.42, u: 0.345, v: 0.460 },
-  { t: 0.49, u: 0.405, v: 0.435 },
-  { t: 0.56, u: 0.488, v: 0.478 },
-  { t: 0.62, u: 0.555, v: 0.532 },
-  { t: 0.66, u: 0.628, v: 0.542 },
-  { t: 0.71, u: 0.705, v: 0.506 },
-  { t: 0.75, u: 0.756, v: 0.462 },
-  { t: 0.82, u: 0.865, v: 0.340 },
-  { t: 0.86, u: 0.858, v: 0.285 },
-  { t: 0.91, u: 0.798, v: 0.228 },
-  { t: 1.0, u: 0.642, v: 0.132 },
-];
-
-function catmullRom(p0, p1, p2, p3, s) {
-  const s2 = s * s;
-  const s3 = s2 * s;
-  return (
-    0.5 *
-    (2 * p1 +
-      (-p0 + p2) * s +
-      (2 * p0 - 5 * p1 + 4 * p2 - p3) * s2 +
-      (-p0 + 3 * p1 - 3 * p2 + p3) * s3)
-  );
-}
-
-function catmullRomDeriv(p0, p1, p2, p3, s) {
-  const s2 = s * s;
-  return (
-    0.5 *
-    (-p0 +
-      p2 +
-      2 * (2 * p0 - 5 * p1 + 4 * p2 - p3) * s +
-      3 * (-p0 + 3 * p1 - 3 * p2 + p3) * s2)
-  );
-}
-
-function sampleRouteSpline(progress) {
-  const p = Math.max(0, Math.min(1, progress));
-  let idx = 0;
-  while (idx < ROUTE_SPLINE_POINTS.length - 2 && p > ROUTE_SPLINE_POINTS[idx + 1].t) {
-    idx += 1;
-  }
-
-  const p0 = ROUTE_SPLINE_POINTS[Math.max(0, idx - 1)];
-  const p1 = ROUTE_SPLINE_POINTS[idx];
-  const p2 = ROUTE_SPLINE_POINTS[Math.min(ROUTE_SPLINE_POINTS.length - 1, idx + 1)];
-  const p3 = ROUTE_SPLINE_POINTS[Math.min(ROUTE_SPLINE_POINTS.length - 1, idx + 2)];
-
-  const span = Math.max(0.0001, p2.t - p1.t);
-  const localS = Math.max(0, Math.min(1, (p - p1.t) / span));
-
-  const u = catmullRom(p0.u, p1.u, p2.u, p3.u, localS);
-  const v = catmullRom(p0.v, p1.v, p2.v, p3.v, localS);
-
-  const du = catmullRomDeriv(p0.u, p1.u, p2.u, p3.u, localS);
-  const dv = catmullRomDeriv(p0.v, p1.v, p2.v, p3.v, localS);
-  const angleDeg = (Math.atan2(dv, du) * 180) / Math.PI;
-  const inTunnel = p >= 0.735 && p <= 0.812;
-
-  return { u, v, angleDeg, inTunnel };
-}
 
 function formatStatusLabel(status) {
   switch (status) {
@@ -253,18 +186,6 @@ export function initTrackView(rootEl) {
   const trucksLayer = rootEl.querySelector('#route-trucks-layer');
   const detailEl = rootEl.querySelector('#track-parcel-detail');
 
-  function jsEvalFallback(progress, depth, ox, oy, stageWidth, stageHeight) {
-    const { u, v, angleDeg, inTunnel } = sampleRouteSpline(progress);
-    return {
-      u,
-      v,
-      angleDeg,
-      inTunnel,
-      px: u * stageWidth + ox * depth * stageWidth,
-      py: v * stageHeight + oy * depth * stageHeight,
-    };
-  }
-
   function positionTruckNode(el, truck, progress, ox, oy, stageWidth, stageHeight, sampleDepth) {
     const { u, v } = sampleRouteSpline(progress);
     const depth = sampleDepth ? sampleDepth(u, v) : 0.45;
@@ -275,7 +196,7 @@ export function initTrackView(rootEl) {
       oy,
       stageWidth,
       stageHeight,
-      jsEvalFallback
+      evalRouteFallback
     );
 
     el.style.transform = `translate3d(${frame.px.toFixed(2)}px, ${frame.py.toFixed(2)}px, 0) translate(-50%, -62%)`;

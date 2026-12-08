@@ -1,8 +1,9 @@
 /**
- * Signal Ahead! — GSAP Scroll-Scrubbed Movie Orchestrator (story-app.js)
+ * Signal Ahead! — Poster-Grade Snap & Kinetic Cinema Orchestrator (story-app.js)
  * Coordinates:
- *  - Lenis inertial cinema scroll + GSAP ScrollTrigger pinned/scrubbed camera choreography
- *  - Opening 2.5D WebGL diorama + scrubbed truck/tunnel SVG path
+ *  - Two-stage asymmetric typing entrance
+ *  - Scroll-snap + GSAP ScrollTrigger multi-axis camera choreography
+ *  - Physical 3D out-of-frame hero objects emerging from Scene 01 diorama
  *  - Scrubbed telemetry, P0/P1/P2 streams, and Rust/WASM canyon route
  *  - Real WebPulse runtime (chaos-simulator.js) in Scene 06 & app.html in Scene 07
  */
@@ -11,10 +12,10 @@ import { initHeroParallax } from '../hero-parallax.js';
 import { installMockApi } from '../mock-api.js';
 import { initOfflineConsoleBridge } from '../offline-console.js';
 import { installP0AutoResume } from '../p0-outbox.js';
+import { getState, subscribe } from '../state.js';
 import { initTestNetworkAndHud } from '../webpulse/chaos-simulator.js';
 import { installPulseScheduler } from '../webpulse/pulse-scheduler.js';
 import { startTelemetryProbe } from '../webpulse/telemetry-probe.js';
-import { docAudio } from './story-audio.js';
 import {
   initScene02ProblemTimeline,
   initScene03TelemetryGraph,
@@ -67,19 +68,243 @@ function setupChapterObserver(onActive) {
   }
 }
 
+function runCinemaEntrance(onSettled) {
+  const overlay = document.getElementById('cinema-entrance');
+  const text1El = document.getElementById('entrance-text-1');
+  const text2El = document.getElementById('entrance-text-2');
+  const caret1 = document.getElementById('entrance-caret-1');
+  const caret2 = document.getElementById('entrance-caret-2');
+  const stage2El = document.getElementById('entrance-stage-2');
+  const skipBtn = document.getElementById('entrance-skip-btn');
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!overlay || !text1El || !text2El || reducedMotion) {
+    if (overlay) overlay.classList.add('is-gone');
+    onSettled?.();
+    return;
+  }
+
+  let finished = false;
+  let timerId = 0;
+
+  const cleanupListeners = () => {
+    overlay.removeEventListener('click', skipNow);
+    skipBtn?.removeEventListener('click', skipNow);
+    window.removeEventListener('wheel', skipNow);
+    window.removeEventListener('touchstart', skipNow);
+    window.removeEventListener('keydown', onKeyDown);
+  };
+
+  const finishEntrance = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timerId);
+    cleanupListeners();
+    overlay.classList.add('is-exiting');
+    setTimeout(() => {
+      overlay.classList.add('is-gone');
+      onSettled?.();
+    }, 520);
+  };
+
+  const skipNow = (e) => {
+    if (e?.type === 'click') e.stopPropagation();
+    finishEntrance();
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+      finishEntrance();
+    }
+  };
+
+  overlay.addEventListener('click', skipNow);
+  skipBtn?.addEventListener('click', skipNow);
+  window.addEventListener('wheel', skipNow, { passive: true, once: true });
+  window.addEventListener('touchstart', skipNow, { passive: true, once: true });
+  window.addEventListener('keydown', onKeyDown);
+
+  const line1 = 'WHY? WHAT? WHEN SIGNAL VANISHES.';
+  const line2 = 'PREDICTIVE TELEMETRY · 15S AHEAD.';
+
+  const typeString = (el, str, speedMs, done) => {
+    let idx = 0;
+    const step = () => {
+      if (finished) return;
+      idx += 1;
+      el.textContent = str.slice(0, idx);
+      if (idx < str.length) {
+        const ch = str[idx - 1];
+        const pause = ch === '?' || ch === '.' ? speedMs * 4.5 : speedMs;
+        timerId = setTimeout(step, pause);
+      } else {
+        done?.();
+      }
+    };
+    timerId = setTimeout(step, 180);
+  };
+
+  typeString(text1El, line1, 30, () => {
+    if (finished) return;
+    caret1?.classList.add('is-done');
+    stage2El?.classList.add('is-active');
+    typeString(text2El, line2, 26, () => {
+      if (finished) return;
+      timerId = setTimeout(() => {
+        caret2?.classList.add('is-done');
+        finishEntrance();
+      }, 540);
+    });
+  });
+}
+
+function spawnHeroOutOfFrameObjects(gsap, ScrollTrigger) {
+  const layer = document.getElementById('hero-3d-flight-layer');
+  const diorama = document.getElementById('opening-diorama') || document.getElementById('opening-visual-box');
+  if (!layer || !diorama) return;
+
+  layer.innerHTML = '';
+
+  const specs = [
+    {
+      variant: 'cobalt',
+      tag: 'P0 // OUTBOX',
+      val: '14ms · ACK',
+      exitEdge: 'top',
+      dx: -240,
+      rx: 28,
+      ry: -34,
+      rz: -16,
+      duration: 6.4,
+      delay: 0.15,
+    },
+    {
+      variant: 'amber',
+      tag: 'EWMA // SLOPE',
+      val: '+18.4 ms/s',
+      exitEdge: 'top',
+      dx: 160,
+      rx: -24,
+      ry: 32,
+      rz: 14,
+      duration: 7.2,
+      delay: 1.35,
+    },
+    {
+      variant: 'terracotta',
+      tag: 'CANYON // SEC 04',
+      val: 'OCCLUSION',
+      exitEdge: 'bottom',
+      dx: -180,
+      rx: 34,
+      ry: 26,
+      rz: -22,
+      duration: 6.8,
+      delay: 0.75,
+    },
+    {
+      variant: 'obsidian',
+      tag: 'IDB // BUFFER',
+      val: 'QUEUE 03',
+      exitEdge: 'bottom',
+      dx: 210,
+      rx: -30,
+      ry: -28,
+      rz: 18,
+      duration: 7.5,
+      delay: 2.1,
+    },
+    {
+      variant: 'cobalt',
+      tag: 'HORIZON // 15S',
+      val: 'PRE-STAGE',
+      exitEdge: 'top',
+      dx: -45,
+      rx: 20,
+      ry: 38,
+      rz: -9,
+      duration: 8.1,
+      delay: 2.85,
+    },
+  ];
+
+  const launchShard = (spec, index) => {
+    const el = document.createElement('div');
+    el.className = `hero-3d-shard hero-3d-shard--${spec.variant}`;
+    el.innerHTML = `<span class="hero-3d-shard-tag">${spec.tag}</span><span class="hero-3d-shard-val">${spec.val}</span>`;
+    layer.appendChild(el);
+
+    const runCycle = () => {
+      const rect = diorama.getBoundingClientRect();
+      const originX = rect.left + rect.width * (0.28 + ((index * 0.17) % 0.48));
+      const originY = rect.top + rect.height * (0.26 + ((index * 0.19) % 0.44));
+      const endY = spec.exitEdge === 'top' ? -220 : window.innerHeight + 220;
+
+      gsap.fromTo(
+        el,
+        {
+          x: originX,
+          y: originY,
+          z: -160,
+          scale: 0.42,
+          opacity: 0,
+          rotateX: spec.rx * -0.8,
+          rotateY: spec.ry * -0.8,
+          rotateZ: spec.rz * -0.5,
+        },
+        {
+          x: originX + spec.dx,
+          y: endY,
+          z: 240,
+          scale: 1.08,
+          opacity: 1,
+          rotateX: spec.rx,
+          rotateY: spec.ry,
+          rotateZ: spec.rz,
+          duration: spec.duration,
+          delay: spec.delay,
+          ease: 'power1.inOut',
+          keyframes: {
+            opacity: [0, 0.96, 0.96, 0.85],
+          },
+          onComplete: () => {
+            spec.delay = 0.65;
+            if (!layer.classList.contains('is-hidden')) {
+              runCycle();
+            } else {
+              gsap.set(el, { opacity: 0 });
+            }
+          },
+        }
+      );
+    };
+
+    runCycle();
+  };
+
+  specs.forEach(launchShard);
+
+  ScrollTrigger.create({
+    trigger: '#scene-01',
+    start: 'top top',
+    end: 'bottom 30%',
+    onLeave: () => layer.classList.add('is-hidden'),
+    onEnterBack: () => {
+      layer.classList.remove('is-hidden');
+    },
+  });
+}
+
 async function initMovieChoreography(controllers) {
   splitKineticHeadings();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  let lastChapter = '01';
-  setupChapterObserver((ch) => {
-    if (ch !== lastChapter) {
-      lastChapter = ch;
-      docAudio.playCue('chapter');
-    }
-  });
+  setupChapterObserver();
 
-  if (reducedMotion) return;
+  if (reducedMotion) {
+    runCinemaEntrance();
+    return;
+  }
 
   try {
     const [{ gsap }, { ScrollTrigger }] = await Promise.all([
@@ -88,16 +313,16 @@ async function initMovieChoreography(controllers) {
     ]);
     gsap.registerPlugin(ScrollTrigger);
 
-    // Optional Lenis smooth inertial cinema scroll
-    try {
-      const { default: Lenis } = await import('https://cdn.jsdelivr.net/npm/lenis@1.1.18/+esm');
-      const lenis = new Lenis({ duration: 1.15, smoothWheel: true });
-      lenis.on('scroll', ScrollTrigger.update);
-      gsap.ticker.add((time) => lenis.raf(time * 1000));
-      gsap.ticker.lagSmoothing(0);
-    } catch {
-      // Native scroll remains smooth if Lenis CDN is unavailable
-    }
+    // Smooth anchor navigation for chapter rail & topbar links
+    document.querySelectorAll('a[href^="#scene-"]').forEach((anchor) => {
+      anchor.addEventListener('click', (e) => {
+        const target = document.querySelector(anchor.getAttribute('href'));
+        if (target) {
+          e.preventDefault();
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
 
     // Global top movie progress hairline
     const progressBar = document.getElementById('movie-progress-bar');
@@ -114,7 +339,7 @@ async function initMovieChoreography(controllers) {
       });
     }
 
-    // Kinetic word-mask reveals on every chapter heading
+    // Kinetic word-mask reveals triggered at each chapter snap point
     document.querySelectorAll('[data-kinetic]').forEach((heading) => {
       const words = heading.querySelectorAll('.k-word');
       if (!words.length) return;
@@ -126,8 +351,34 @@ async function initMovieChoreography(controllers) {
         stagger: 0.04,
         scrollTrigger: {
           trigger: heading,
-          start: 'top 86%',
-          once: true,
+          start: 'top 84%',
+          toggleActions: 'play none none reverse',
+        },
+      });
+    });
+
+    // Multi-axis camera choreography at each chapter snap point
+    const cameraRigs = [
+      { id: '#camera-scene-02', y: 28, rotateX: 4, rotateY: -2, scale: 0.96 },
+      { id: '#camera-scene-03', y: 26, rotateX: -3, rotateY: 2.5, scale: 0.96 },
+      { id: '#camera-scene-04', y: 28, rotateX: 3.5, rotateY: 1.5, scale: 0.96 },
+      { id: '#story-network-lab', y: 24, rotateX: 2.5, rotateY: -1.5, scale: 0.97 },
+    ];
+    cameraRigs.forEach((rig) => {
+      const el = document.querySelector(rig.id);
+      if (!el) return;
+      gsap.from(el, {
+        y: rig.y,
+        rotateX: rig.rotateX,
+        rotateY: rig.rotateY,
+        scale: rig.scale,
+        opacity: 0.88,
+        duration: 0.75,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: el,
+          start: 'top 78%',
+          toggleActions: 'play none none reverse',
         },
       });
     });
@@ -233,29 +484,50 @@ async function initMovieChoreography(controllers) {
       scrollTrigger: {
         trigger: '#camera-scene-08',
         start: 'top 84%',
-        once: true,
+        toggleActions: 'play none none reverse',
       },
+    });
+
+    // Run Two-Stage Entrance, then settle Scene 01 + spawn out-of-frame 3D shards
+    runCinemaEntrance(() => {
+      gsap.from('#camera-scene-01', {
+        y: 24,
+        scale: 0.97,
+        opacity: 0.88,
+        duration: 0.8,
+        ease: 'power3.out',
+      });
+      spawnHeroOutOfFrameObjects(gsap, ScrollTrigger);
     });
   } catch {
     // Graceful fallback if CDN is offline
+    runCinemaEntrance();
   }
-}
-
-function initAudioControls() {
-  const btn = document.getElementById('doc-audio-toggle');
-  if (!btn) return;
-
-  btn.addEventListener('click', async () => {
-    const on = await docAudio.toggle();
-    btn.setAttribute('aria-pressed', String(on));
-    btn.textContent = on ? 'Sound: On' : 'Sound: Off';
-  });
 }
 
 function initScene07LiveApp() {
   const iframe = document.getElementById('doc-live-iframe');
   const vpBtns = Array.from(document.querySelectorAll('[data-live-viewport]'));
   if (!iframe) return;
+
+  const pushStateToIframe = (state) => {
+    try {
+      iframe.contentWindow?.postMessage(
+        {
+          type: 'WEBPULSE_PARENT_SYNC',
+          signal: state.signal,
+          mode: state.mode,
+          preset: state.preset,
+        },
+        window.location.origin
+      );
+    } catch {
+      // Ignore cross-origin or unready iframe
+    }
+  };
+
+  iframe.addEventListener('load', () => pushStateToIframe(getState()));
+  subscribe((state) => pushStateToIframe(state));
 
   vpBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -271,7 +543,6 @@ async function bootDocumentary() {
   installMockApi();
   installPulseScheduler();
 
-  initAudioControls();
   const openingDiorama = document.getElementById('opening-diorama');
   if (openingDiorama) {
     initHeroParallax(openingDiorama, document.getElementById('opening-visual-box') || openingDiorama);

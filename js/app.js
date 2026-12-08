@@ -19,8 +19,11 @@ import {
   SIGNAL_LABELS,
   SIGNAL_STATES,
   getState,
+  setMode,
+  setPreset,
   setRoute,
   setSelectedOrder,
+  setSignal,
   subscribe,
   syncServiceWorkerState,
 } from './state.js';
@@ -82,23 +85,11 @@ function bindNavigation() {
 
 function bindSignalAndToastUI() {
   const navSignalLabel = document.getElementById('nav-signal-label');
-  const homeStatRtt = document.getElementById('home-stat-rtt');
-  const homeStatSaved = document.getElementById('home-stat-saved');
-  const homeStatOffloaded = document.getElementById('home-stat-offloaded');
   const toastEl = document.getElementById('app-toast');
 
   subscribe((state) => {
     const label = SIGNAL_LABELS[state.signal] || SIGNAL_LABELS[SIGNAL_STATES.HEALTHY];
     if (navSignalLabel) navSignalLabel.textContent = label;
-    if (homeStatRtt) {
-      homeStatRtt.textContent = state.rtt.actual !== null ? `${state.rtt.actual} ms` : '—';
-    }
-    if (homeStatSaved) {
-      homeStatSaved.textContent = `${state.counters.kbSaved ?? 0} KB`;
-    }
-    if (homeStatOffloaded) {
-      homeStatOffloaded.textContent = String(state.counters.requestsOffloaded ?? 0);
-    }
 
     if (toastEl) {
       if (state.toast) {
@@ -115,7 +106,6 @@ function bindSignalAndToastUI() {
 function bindHeroInteractions() {
   const waybillForm = document.getElementById('hero-waybill-form');
   const waybillInput = document.getElementById('hero-waybill-input');
-  const quickBtns = document.querySelectorAll('[data-hero-track]');
 
   waybillForm?.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -124,15 +114,6 @@ function bindHeroInteractions() {
     setSelectedOrder(targetId);
     window.location.hash = `#track?id=${encodeURIComponent(targetId)}`;
   });
-
-  for (const btn of quickBtns) {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-hero-track');
-      if (!id) return;
-      setSelectedOrder(id);
-      window.location.hash = `#track?id=${encodeURIComponent(id)}`;
-    });
-  }
 }
 
 async function registerServiceWorker() {
@@ -176,9 +157,23 @@ function boot() {
   }
 
   updateActiveView(getState().route);
-  startTelemetryProbe();
-  installP0AutoResume();
-  registerServiceWorker();
+
+  const isEmbedded = window.parent !== window;
+  if (isEmbedded) {
+    window.addEventListener('message', (event) => {
+      if (event.origin !== window.location.origin) return;
+      const data = event.data;
+      if (data && data.type === 'WEBPULSE_PARENT_SYNC') {
+        if (data.mode) setMode(data.mode);
+        if (data.preset) setPreset(data.preset);
+        if (data.signal) setSignal(data.signal);
+      }
+    });
+  } else {
+    startTelemetryProbe();
+    installP0AutoResume();
+    registerServiceWorker();
+  }
 }
 
 if (document.readyState === 'loading') {

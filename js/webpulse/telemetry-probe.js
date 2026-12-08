@@ -2,9 +2,9 @@
  * Signal Ahead! — WebPulse Telemetry Probe (telemetry-probe.js)
  * Combines navigator.connection (when available) with active micro-pings
  * (HEAD /api/ping in simulated presets, or HEAD assets/hero-low.webp in Live mode).
- * Computes EWMA RTT, short-term RTT slope, jitter variance, and 10-15s ahead projection.
- * Tracks honest evaluation metrics separately: precision, recall, falsePositives,
- * missedEvents, and average lead time.
+ * Uses Holt's Double Exponential Smoothing (DES) + Kalman-inspired adaptive gain
+ * to project RTT 15 seconds ahead and track precision, recall, FP, missed events,
+ * and average lead time.
  */
 
 import {
@@ -16,22 +16,23 @@ import {
 } from '../state.js';
 
 const PROBE_INTERVAL_MS = 1000;
-const PREDICTION_HORIZON_SEC = 12;
+const PREDICTION_HORIZON_SEC = 15;
 const DEGRADED_RTT_MS = 420;
 const HEALTHY_RECOVER_RTT_MS = 210;
-const PREDICTED_RTT_MS = 285;
-const MIN_SLOPE_MS_PER_SEC = 10;
-const REQUIRED_RISING_STREAK = 3;
+const PREDICTED_RTT_MS = 275;
+const MIN_SLOPE_MS_PER_SEC = 9;
+const REQUIRED_RISING_STREAK = 2;
 const REQUIRED_HEALTHY_STREAK = 3;
 const LEAD_WINDOW_MIN_MS = 2500;
-const LEAD_WINDOW_MAX_MS = 18000;
+const LEAD_WINDOW_MAX_MS = 22000;
 
 let probeTimer = null;
 let running = false;
 
-let ewmaRtt = null;
+let levelRtt = null;
+let trendMsPerSec = 0;
+let lastSampleTime = null;
 let ewmaJitter = 0;
-let rttWindow = [];
 let recentDegradedFlags = [];
 let pendingPrediction = null;
 let degradedActiveSince = null;
@@ -44,9 +45,10 @@ let missedEvents = 0;
 let leadTimesSec = [];
 
 export function resetProbeMetrics() {
-  ewmaRtt = null;
+  levelRtt = null;
+  trendMsPerSec = 0;
+  lastSampleTime = null;
   ewmaJitter = 0;
-  rttWindow = [];
   recentDegradedFlags = [];
   pendingPrediction = null;
   degradedActiveSince = null;
@@ -63,6 +65,19 @@ export function resetProbeMetrics() {
     missedEvents: 0,
     avgLeadTimeSec: null,
   });
+}
+
+export function getProbeDiagnostics() {
+  return {
+    running,
+    levelRtt: levelRtt !== null ? Math.round(levelRtt) : null,
+    trendMsPerSec: Number(trendMsPerSec.toFixed(2)),
+    ewmaJitter: Math.round(ewmaJitter),
+    risingSlopeStreak,
+    healthyStreak,
+    predictionHorizonSec: PREDICTION_HORIZON_SEC,
+    pendingPrediction: pendingPrediction ? { ...pendingPrediction } : null,
+  };
 }
 
 function publishMetrics() {
@@ -88,29 +103,6 @@ function publishMetrics() {
     truePositives,
     evaluatedPredictions: truePositives + falsePositives + missedEvents,
   });
-}
-
-function computeSlopeMsPerSec(samples) {
-  if (samples.length < 3) return 0;
-  const n = samples.length;
-  const t0 = samples[0].t;
-  let sumX = 0;
-  let sumY = 0;
-  let sumXY = 0;
-  let sumXX = 0;
-
-  for (const s of samples) {
-    const x = (s.t - t0) / 1000;
-    const y = s.rtt;
-    sumX += x;
-    sumY += y;
-    sumXY += x * y;
-    sumXX += x * x;
-  }
-
-  const denom = n * sumXX - sumX * sumX;
-  if (Math.abs(denom) < 1e-6) return 0;
-  return (n * sumXY - sumX * sumY) / denom;
 }
 
 function getNetworkInformationHint() {
@@ -153,17 +145,36 @@ async function runSingleProbe() {
   }
 
   const now = Date.now();
-  const prevEwma = ewmaRtt ?? measuredRtt;
-  const diff = Math.abs(measuredRtt - prevEwma);
-  ewmaRtt = ewmaRtt === null ? measuredRtt : prevEwma * 0.65 + measuredRtt * 0.35;
-  ewmaJitter = ewmaJitter * 0.7 + diff * 0.3;
+  const sampleRtt = failed ? Math.max(measuredRtt, 1100) : measuredRtt;
 
-  rttWindow.push({ t: now, rtt: failed ? Math.max(measuredRtt, 1100) : measuredRtt });
-  if (rttWindow.length > 8) {
-    rttWindow.shift();
+  if (levelRtt === null || lastSampleTime === null) {
+    levelRtt = sampleRtt;
+    trendMsPerSec = 0;
+    ewmaJitter = 0;
+    lastSampleTime = now;
+  } else {
+    const dtSec = Math.max(0.25, Math.min(5, (now - lastSampleTime) / 1000));
+    const prevForecast = levelRtt + trendMsPerSec * dtSec;
+    const innovation = sampleRtt - prevForecast;
+    const absInnovation = Math.abs(innovation);
+
+    // Kalman-inspired adaptive gain: boost alpha/beta on sudden ramp onset
+    const adaptiveBoost = !failed && absInnovation > Math.max(25, ewmaJitter * 2);
+    const alpha = adaptiveBoost ? 0.68 : 0.35;
+    const beta = adaptiveBoost ? 0.45 : 0.2;
+
+    const prevLevel = levelRtt;
+    levelRtt = alpha * sampleRtt + (1 - alpha) * prevForecast;
+    const instantSlope = (levelRtt - prevLevel) / dtSec;
+    trendMsPerSec = failed
+      ? trendMsPerSec * 0.5
+      : beta * instantSlope + (1 - beta) * trendMsPerSec;
+
+    ewmaJitter = ewmaJitter * 0.7 + absInnovation * 0.3;
+    lastSampleTime = now;
   }
 
-  const slope = computeSlopeMsPerSec(rttWindow);
+  const slope = trendMsPerSec;
   if (slope >= MIN_SLOPE_MS_PER_SEC && !failed) {
     risingSlopeStreak += 1;
   } else {
@@ -175,8 +186,8 @@ async function runSingleProbe() {
 
   const projectedRtt = Math.round(
     Math.max(
-      ewmaRtt,
-      ewmaRtt + Math.max(0, slope) * PREDICTION_HORIZON_SEC + ewmaJitter * 0.7 + connPenalty
+      levelRtt,
+      levelRtt + Math.max(0, slope) * PREDICTION_HORIZON_SEC + ewmaJitter * 0.7 + connPenalty
     )
   );
 
@@ -190,7 +201,7 @@ async function runSingleProbe() {
   const isObservedDegraded = degradedCount >= 2;
 
   const isSlopeWarning = projectedRtt >= PREDICTED_RTT_MS && risingSlopeStreak >= REQUIRED_RISING_STREAK;
-  const isCongestedWarning = ewmaRtt >= 235 && ewmaJitter >= 20;
+  const isCongestedWarning = levelRtt >= 235 && ewmaJitter >= 20;
   const isEarlyWarning =
     !isObservedDegraded &&
     (isSlopeWarning ||
@@ -235,7 +246,7 @@ async function runSingleProbe() {
   } else {
     degradedActiveSince = null;
     // Hysteresis: return to healthy only after 3 consecutive clean low-RTT probes
-    if (!isSampleDegraded && ewmaRtt <= HEALTHY_RECOVER_RTT_MS) {
+    if (!isSampleDegraded && levelRtt <= HEALTHY_RECOVER_RTT_MS) {
       healthyStreak += 1;
     } else {
       healthyStreak = 0;

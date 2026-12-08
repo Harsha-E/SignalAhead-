@@ -31,8 +31,11 @@
   --doc-blue-soft: rgba(29, 99, 237, 0.08);
   --doc-teal: #0F766E;
   --doc-teal-soft: rgba(15, 118, 110, 0.10);
-  --doc-amber: #B45309;
-  --doc-amber-soft: rgba(180, 83, 9, 0.11);
+  --doc-amber: #D97706;
+  --doc-amber-soft: rgba(217, 119, 6, 0.12);
+  --doc-terracotta: #C2552D;
+  --doc-obsidian: #0B1120;
+  --doc-alabaster: #F8FAFC;
   --doc-coral: #B91C1C;
   --doc-coral-soft: rgba(185, 28, 28, 0.10);
   --doc-font-display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -47,7 +50,9 @@
 }
 
 html {
-  scroll-behavior: auto;
+  scroll-behavior: smooth;
+  scroll-snap-type: y proximity;
+  scroll-padding-top: 64px;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -272,6 +277,7 @@ body {
 }
 
 .doc-scene {
+  position: relative;
   min-height: 100vh;
   max-width: 1140px;
   margin: 0 auto;
@@ -281,6 +287,8 @@ body {
   align-content: center;
   gap: 1.5rem;
   perspective: 1200px;
+  scroll-snap-align: start;
+  scroll-snap-stop: normal;
 }
 
 .camera-rig {
@@ -750,9 +758,396 @@ body {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+    scroll-snap-type: none;
   }
   .k-word {
     transform: none !important;
     opacity: 1 !important;
   }
+  .poster-orbital-ring,
+  .entrance-caret {
+    animation: none !important;
+  }
+  .cinema-entrance {
+    display: none !important;
+  }
 }
+
+/* ==========================================================================
+   Two-Stage Asymmetric Typing Entrance
+   Palette: Obsidian #0B1120 · Alabaster #F8FAFC · Cobalt #1D63ED · Amber #D97706 · Terracotta #C2552D
+   ========================================================================== */
+.cinema-entrance {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background:
+    radial-gradient(circle at 22% 28%, rgba(29, 99, 237, 0.14), transparent 48%),
+    radial-gradient(circle at 80% 74%, rgba(194, 85, 45, 0.14), transparent 46%),
+    var(--doc-obsidian);
+  color: var(--doc-alabaster);
+  display: grid;
+  place-items: center;
+  padding: clamp(1.5rem, 4vw, 3.5rem);
+  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1), transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+}
+
+.cinema-entrance.is-exiting {
+  opacity: 0;
+  transform: scale(1.025);
+  pointer-events: none;
+}
+
+.cinema-entrance.is-gone {
+  display: none;
+}
+
+.entrance-grid-bg {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(248, 250, 252, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(248, 250, 252, 0.04) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.85) 30%, transparent 85%);
+  pointer-events: none;
+}
+
+.entrance-crosshair {
+  position: absolute;
+  font-family: var(--doc-font-mono);
+  font-size: 1rem;
+  font-weight: 700;
+  color: rgba(248, 250, 252, 0.28);
+  pointer-events: none;
+  user-select: none;
+}
+
+.entrance-crosshair--tl { top: 1.5rem; left: 1.75rem; }
+.entrance-crosshair--tr { top: 1.5rem; right: 1.75rem; }
+.entrance-crosshair--bl { bottom: 1.5rem; left: 1.75rem; }
+.entrance-crosshair--br { bottom: 1.5rem; right: 1.75rem; }
+
+.entrance-stage {
+  position: relative;
+  width: min(980px, 90vw);
+  display: grid;
+  gap: clamp(1.75rem, 4vw, 3rem);
+}
+
+.entrance-line {
+  display: grid;
+  gap: 0.5rem;
+  max-width: min(640px, 84vw);
+}
+
+.entrance-line--left {
+  justify-self: start;
+  transform: translateX(clamp(-1.75rem, -3.5vw, -0.35rem));
+  text-align: left;
+}
+
+.entrance-line--right {
+  justify-self: end;
+  transform: translateX(clamp(0.35rem, 3.5vw, 1.75rem));
+  text-align: right;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.entrance-line--right.is-active {
+  opacity: 1;
+}
+
+.entrance-kicker {
+  font-family: var(--doc-font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--doc-amber);
+}
+
+.entrance-kicker--cobalt {
+  color: #60A5FA;
+}
+
+.entrance-type {
+  margin: 0;
+  font-family: var(--doc-font-display);
+  font-size: clamp(1.75rem, 4.4vw, 3.6rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  color: var(--doc-alabaster);
+  min-height: 1.1em;
+}
+
+.entrance-type--sub {
+  font-size: clamp(1.3rem, 3vw, 2.35rem);
+  letter-spacing: -0.025em;
+  background: linear-gradient(95deg, var(--doc-alabaster) 0%, #93C5FD 55%, var(--doc-terracotta) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.entrance-caret {
+  display: inline-block;
+  width: 0.12em;
+  height: 0.9em;
+  margin-left: 0.14em;
+  vertical-align: -0.08em;
+  border-radius: 1px;
+  animation: caretBlink 760ms steps(2, start) infinite;
+}
+
+.entrance-caret--amber {
+  background: var(--doc-amber);
+  box-shadow: 0 0 12px rgba(217, 119, 6, 0.65);
+}
+
+.entrance-caret--cobalt {
+  background: var(--doc-blue);
+  box-shadow: 0 0 12px rgba(29, 99, 237, 0.75);
+}
+
+.entrance-caret.is-done {
+  opacity: 0;
+  animation: none;
+}
+
+@keyframes caretBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.12; }
+}
+
+.entrance-skip {
+  position: absolute;
+  bottom: clamp(1.25rem, 3vh, 2.25rem);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(248, 250, 252, 0.18);
+  background: rgba(15, 23, 42, 0.72);
+  color: rgba(248, 250, 252, 0.76);
+  font-family: var(--doc-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease;
+}
+
+.entrance-skip:hover {
+  border-color: var(--doc-amber);
+  color: var(--doc-alabaster);
+}
+
+.entrance-skip kbd {
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  background: rgba(248, 250, 252, 0.1);
+  border: 1px solid rgba(248, 250, 252, 0.2);
+  font-family: inherit;
+  font-size: 0.66rem;
+}
+
+/* ==========================================================================
+   Poster-Design Geometric Framing Elements
+   ========================================================================== */
+.poster-decor {
+  position: absolute;
+  inset: 1.15rem 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: visible;
+}
+
+.doc-scene > :not(.poster-decor) {
+  position: relative;
+  z-index: 1;
+}
+
+.poster-crosshair {
+  position: absolute;
+  font-family: var(--doc-font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--doc-border-strong);
+  user-select: none;
+}
+
+.poster-crosshair--tl { top: 0.25rem; left: 0; }
+.poster-crosshair--tr { top: 0.25rem; right: 0; }
+.poster-crosshair--bl { bottom: 0.25rem; left: 0; }
+.poster-crosshair--br { bottom: 0.25rem; right: 0; }
+
+.poster-bracket {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: var(--doc-blue);
+  border-style: solid;
+  opacity: 0.45;
+}
+
+.poster-bracket--tl { top: 0.25rem; left: 0; border-width: 2px 0 0 2px; }
+.poster-bracket--tr { top: 0.25rem; right: 0; border-width: 2px 2px 0 0; }
+.poster-bracket--bl { bottom: 0.25rem; left: 0; border-width: 0 0 2px 2px; }
+.poster-bracket--br { bottom: 0.25rem; right: 0; border-width: 0 2px 2px 0; }
+
+.poster-orbital-ring {
+  position: absolute;
+  border-radius: 9999px;
+  border: 1px dashed rgba(29, 99, 237, 0.22);
+  animation: posterOrbit 38s linear infinite;
+}
+
+.poster-orbital-ring::after {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  border-radius: 9999px;
+  border: 1px solid rgba(194, 85, 45, 0.16);
+}
+
+.poster-orbital-ring--hero {
+  width: 340px;
+  height: 340px;
+  right: -60px;
+  top: 50%;
+  margin-top: -170px;
+}
+
+.poster-orbital-ring--sm {
+  width: 190px;
+  height: 190px;
+  right: -28px;
+  top: 1.5rem;
+}
+
+@keyframes posterOrbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.poster-ticks {
+  position: absolute;
+  right: 0;
+  bottom: 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--doc-font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--doc-muted);
+  opacity: 0.72;
+}
+
+/* ==========================================================================
+   Physical 3D Out-of-Frame Hero Objects (Above .doc-topbar!)
+   ========================================================================== */
+.hero-3d-flight-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  perspective: 1400px;
+  transform-style: preserve-3d;
+  overflow: visible;
+  transition: opacity 280ms ease;
+}
+
+.hero-3d-flight-layer.is-hidden {
+  opacity: 0;
+}
+
+.hero-3d-shard {
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-width: 148px;
+  padding: 0.62rem 0.85rem;
+  border-radius: 10px;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.72),
+    inset -2px -3px 8px rgba(11, 17, 32, 0.14),
+    0 22px 42px -12px rgba(11, 17, 32, 0.38),
+    0 8px 18px -6px rgba(29, 99, 237, 0.22);
+  display: grid;
+  gap: 0.18rem;
+}
+
+.hero-3d-shard::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.42) 0%, transparent 52%);
+  pointer-events: none;
+}
+
+.hero-3d-shard-tag {
+  font-family: var(--doc-font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.hero-3d-shard-val {
+  font-family: var(--doc-font-display);
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.hero-3d-shard--cobalt {
+  background: linear-gradient(145deg, rgba(248, 250, 252, 0.92), rgba(219, 234, 254, 0.86));
+  color: var(--doc-obsidian);
+  border-color: rgba(29, 99, 237, 0.45);
+}
+.hero-3d-shard--cobalt .hero-3d-shard-tag { color: var(--doc-blue); }
+
+.hero-3d-shard--amber {
+  background: linear-gradient(145deg, rgba(255, 251, 235, 0.94), rgba(254, 243, 199, 0.86));
+  color: var(--doc-obsidian);
+  border-color: rgba(217, 119, 6, 0.5);
+}
+.hero-3d-shard--amber .hero-3d-shard-tag { color: var(--doc-amber); }
+
+.hero-3d-shard--terracotta {
+  background: linear-gradient(145deg, rgba(194, 85, 45, 0.94), rgba(146, 56, 26, 0.92));
+  color: var(--doc-alabaster);
+  border-color: rgba(255, 237, 213, 0.45);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 237, 213, 0.42),
+    inset -2px -3px 10px rgba(67, 20, 7, 0.45),
+    0 24px 44px -12px rgba(124, 45, 18, 0.48);
+}
+.hero-3d-shard--terracotta .hero-3d-shard-tag { color: #FED7AA; }
+
+.hero-3d-shard--obsidian {
+  background: linear-gradient(145deg, rgba(15, 23, 42, 0.94), rgba(30, 41, 59, 0.92));
+  color: var(--doc-alabaster);
+  border-color: rgba(96, 165, 250, 0.4);
+  box-shadow:
+    inset 1px 1px 0 rgba(248, 250, 252, 0.25),
+    inset -2px -3px 10px rgba(2, 6, 23, 0.65),
+    0 24px 46px -12px rgba(11, 17, 32, 0.58);
+}
+.hero-3d-shard--obsidian .hero-3d-shard-tag { color: #93C5FD; }

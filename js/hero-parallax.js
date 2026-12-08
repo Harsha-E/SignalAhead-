@@ -356,7 +356,20 @@ export async function initDepthDiorama(stageEl, options = {}) {
   interactionScopeEl.addEventListener('pointerup', onPointerReset, { passive: true });
   interactionScopeEl.addEventListener('pointercancel', onPointerReset, { passive: true });
 
+  let isStageVisible = true;
+  let visibilityObserver = null;
+
+  const shouldAnimate = () =>
+    !contextLost && isStageVisible && !document.hidden && (!reducedMotion || typeof onFrame === 'function');
+
+  const scheduleNextFrame = () => {
+    if (!rafId && shouldAnimate()) {
+      rafId = requestAnimationFrame(renderFrame);
+    }
+  };
+
   const renderFrame = (now) => {
+    rafId = null;
     if (contextLost) return;
 
     if (reducedMotion) {
@@ -393,12 +406,34 @@ export async function initDepthDiorama(stageEl, options = {}) {
       });
     }
 
-    if (!reducedMotion || typeof onFrame === 'function') {
-      rafId = requestAnimationFrame(renderFrame);
-    } else {
+    scheduleNextFrame();
+  };
+
+  if (typeof IntersectionObserver !== 'undefined') {
+    visibilityObserver = new IntersectionObserver(
+      (entries) => {
+        isStageVisible = entries.some((entry) => entry.isIntersecting);
+        if (isStageVisible) {
+          scheduleNextFrame();
+        } else if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      },
+      { threshold: 0.01 }
+    );
+    visibilityObserver.observe(stageEl);
+  }
+
+  const onVisibilityChange = () => {
+    if (!document.hidden) {
+      scheduleNextFrame();
+    } else if (rafId) {
+      cancelAnimationFrame(rafId);
       rafId = null;
     }
   };
+  document.addEventListener('visibilitychange', onVisibilityChange);
 
   const onReducedMotionChange = (e) => {
     reducedMotion = e.matches;
@@ -410,8 +445,8 @@ export async function initDepthDiorama(stageEl, options = {}) {
       tiltX = 0;
       tiltY = 0;
       renderFrame(performance.now());
-    } else if (!rafId && !contextLost) {
-      rafId = requestAnimationFrame(renderFrame);
+    } else {
+      scheduleNextFrame();
     }
   };
 
@@ -447,6 +482,8 @@ export async function initDepthDiorama(stageEl, options = {}) {
     destroy: () => {
       if (rafId) cancelAnimationFrame(rafId);
       if (resizeObserver) resizeObserver.disconnect();
+      if (visibilityObserver) visibilityObserver.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       interactionScopeEl.removeEventListener('pointermove', onPointerMove);
       interactionScopeEl.removeEventListener('pointerleave', onPointerReset);
       interactionScopeEl.removeEventListener('pointerup', onPointerReset);

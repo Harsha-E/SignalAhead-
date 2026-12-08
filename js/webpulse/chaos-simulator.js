@@ -1,7 +1,7 @@
 /**
  * Signal Ahead! — WebPulse Chaos Simulator, Test Network & Floating HUD
  * - Feeds deterministic chaos profiles into mock-api.js via setChaosParameterProvider().
- * - Includes Live, Stable 5G, Tunnel Drop, Congested 3G, Total Blackout (with 8-12s precursor),
+ * - Includes Live, Stable 5G, Tunnel Drop, Congested 3G, Total Blackout (with 15s prior detection),
  *   and Sudden Blackout (honestly unpredictable; demonstrates P0 queue & offline resilience).
  * - Renders live Dual-Series Canvas RTT Chart, separate Precision/Recall/FP/Missed/Lead-Time cards,
  *   and an identical-workload Standard vs. WebPulse A/B benchmark runner.
@@ -36,7 +36,7 @@ export const CHAOS_PRESETS = Object.freeze([
   {
     id: 'tunnel-drop',
     label: 'Tunnel Drop',
-    note: 'Gradual 18s linear canyon ramp before 880ms tunnel stall (predictable 10–15s ahead).',
+    note: 'Gradual 21s linear canyon ramp before 880ms tunnel stall (15s prior detection).',
     predictable: true,
   },
   {
@@ -48,7 +48,7 @@ export const CHAOS_PRESETS = Object.freeze([
   {
     id: 'total-blackout',
     label: 'Total Blackout',
-    note: '17s degrading linear precursor followed by complete blackout and recovery (predictable).',
+    note: '20s degrading linear precursor followed by complete blackout and recovery (15s prior detection).',
     predictable: true,
   },
   {
@@ -78,24 +78,24 @@ function computeDeterministicChaos(presetId, elapsedSec) {
       return { mode: 'sim', latencyMs: 36, jitterMs: 14, failureRate: 0, blackout: false };
 
     case 'tunnel-drop': {
-      const t = elapsedSec % 42;
-      if (t < 5) {
+      const t = elapsedSec % 44;
+      if (t < 4) {
         return { mode: 'sim', latencyMs: 42, jitterMs: 12, failureRate: 0, blackout: false };
       }
-      if (t < 23) {
-        const frac = (t - 5) / 18;
+      if (t < 25) {
+        const frac = (t - 4) / 21;
         return {
           mode: 'sim',
-          latencyMs: Math.round(42 + frac * 340),
+          latencyMs: Math.round(42 + frac * 353),
           jitterMs: Math.round(12 + frac * 44),
           failureRate: 0,
           blackout: false,
         };
       }
-      if (t < 33) {
+      if (t < 35) {
         return { mode: 'sim', latencyMs: 880, jitterMs: 140, failureRate: 0.55, blackout: false };
       }
-      const rec = (t - 33) / 9;
+      const rec = (t - 35) / 9;
       return {
         mode: 'sim',
         latencyMs: Math.round(880 - rec * 830),
@@ -118,21 +118,21 @@ function computeDeterministicChaos(presetId, elapsedSec) {
     }
 
     case 'total-blackout': {
-      const t = elapsedSec % 40;
+      const t = elapsedSec % 43;
       if (t < 4) {
         return { mode: 'sim', latencyMs: 44, jitterMs: 12, failureRate: 0, blackout: false };
       }
-      if (t < 21) {
-        const frac = (t - 4) / 17;
+      if (t < 24) {
+        const frac = (t - 4) / 20;
         return {
           mode: 'sim',
-          latencyMs: Math.round(44 + frac * 336),
+          latencyMs: Math.round(44 + frac * 346),
           jitterMs: Math.round(12 + frac * 44),
           failureRate: 0,
           blackout: false,
         };
       }
-      if (t < 31) {
+      if (t < 34) {
         return { mode: 'sim', latencyMs: 950, jitterMs: 50, failureRate: 1, blackout: true };
       }
       return { mode: 'sim', latencyMs: 52, jitterMs: 16, failureRate: 0, blackout: false };
@@ -414,7 +414,7 @@ export function initTestNetworkAndHud(viewRootEl, hudRootEl) {
 
               <div class="chart-legend">
                 <span class="legend-item"><span class="legend-swatch legend-swatch--actual"></span>Actual RTT (ms)</span>
-                <span class="legend-item"><span class="legend-swatch legend-swatch--predicted"></span>Predicted RTT (12s horizon)</span>
+                <span class="legend-item"><span class="legend-swatch legend-swatch--predicted"></span>Predicted RTT (15s DES horizon)</span>
                 <span class="legend-item"><span class="legend-swatch legend-swatch--threshold"></span>Degraded Threshold (420ms)</span>
               </div>
             </div>

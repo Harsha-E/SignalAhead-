@@ -27,6 +27,58 @@ function json(data, status, headers) {
   });
 }
 
+function mapTruckRow(row) {
+  if (!row) return row;
+  return {
+    id: row.id,
+    driver: row.driver,
+    routeName: row.route_name,
+    progress: Number(row.progress ?? 0.1),
+    speedKmh: Number(row.speed_kmh ?? 58),
+    status: row.status,
+    signalDbm: Number(row.signal_dbm ?? -68),
+    activeOrderId: row.active_order_id,
+    etaMinutes: Number(row.eta_minutes ?? 10),
+    nextStop: row.next_stop,
+  };
+}
+
+function mapOrderRow(row) {
+  if (!row) return row;
+  return {
+    id: row.id,
+    customer: row.customer,
+    destination: row.destination,
+    serviceTier: row.service_tier,
+    weightKg: Number(row.weight_kg ?? 2.5),
+    assignedTruck: row.assigned_truck,
+    status: row.status,
+    eta: row.eta,
+    etaMinutes: Number(row.eta_minutes ?? 12),
+    instructions: row.instructions || '',
+    p0SyncState: row.p0_sync_state || 'confirmed',
+    idempotencyKey: row.idempotency_key || null,
+    deliveredAt: row.delivered_at || null,
+    milestones: Array.isArray(row.milestones) ? row.milestones : [],
+  };
+}
+
+function mapPhotoRow(row) {
+  if (!row) return row;
+  return {
+    id: row.id,
+    orderId: row.order_id,
+    capturedBy: row.captured_by,
+    caption: row.caption,
+    timestamp: row.created_at,
+    status: row.status,
+    fullBytes: Number(row.full_bytes ?? 0),
+    tinyBytes: Number(row.tiny_bytes ?? 0),
+    fullUrl: row.full_url,
+    tinyUrl: row.tiny_url,
+  };
+}
+
 async function supabaseFetch(env, path, options = {}) {
   const url = `${env.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/${path}`;
   return fetch(url, {
@@ -62,21 +114,77 @@ export default {
     try {
       if (pathname === '/api/trucks' && request.method === 'GET') {
         const res = await supabaseFetch(env, 'trucks?order=id.asc');
-        return json({ trucks: await res.json() }, res.status, cors);
+        const rows = await res.json();
+        return json({ trucks: Array.isArray(rows) ? rows.map(mapTruckRow) : [] }, res.status, cors);
+      }
+
+      if (pathname === '/api/trucks/reassign' && request.method === 'POST') {
+        const body = await request.json();
+        const { orderId, truckId } = body || {};
+        if (!orderId || !truckId) {
+          return json({ error: 'orderId and truckId are required' }, 400, cors);
+        }
+        const [orderRes, truckRes] = await Promise.all([
+          supabaseFetch(env, `orders?id=eq.${encodeURIComponent(orderId)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ assigned_truck: truckId }),
+          }),
+          supabaseFetch(env, `trucks?id=eq.${encodeURIComponent(truckId)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ active_order_id: orderId }),
+          }),
+        ]);
+        const orderRows = await orderRes.json();
+        const truckRows = await truckRes.json();
+        return json(
+          { order: mapOrderRow(orderRows[0]), truck: mapTruckRow(truckRows[0]) },
+          orderRes.ok && truckRes.ok ? 200 : 500,
+          cors
+        );
       }
 
       if (pathname === '/api/orders' && request.method === 'GET') {
         const res = await supabaseFetch(env, 'orders?order=created_at.desc');
-        return json({ orders: await res.json() }, res.status, cors);
+        const rows = await res.json();
+        return json({ orders: Array.isArray(rows) ? rows.map(mapOrderRow) : [] }, res.status, cors);
       }
 
       if (pathname === '/api/orders' && request.method === 'POST') {
         const body = await request.json();
+        const payload = {
+          id: body.id || `SA-${Date.now().toString().slice(-4)}`,
+          customer: body.customer || 'Walk-in Customer',
+          destination: body.destination || 'Canyon Corridor',
+          service_tier: body.serviceTier || 'Priority Express',
+          weight_kg: Number(body.weightKg) || 2.5,
+          assigned_truck: body.assignedTruck || 'TRK-01',
+          status: body.status || 'in-transit',
+          eta: body.eta || 'Pending',
+          eta_minutes: Number(body.etaMinutes) || 15,
+          instructions: body.instructions || '',
+          p0_sync_state: 'confirmed',
+          idempotency_key: body.idempotencyKey || null,
+          milestones: Array.isArray(body.milestones) ? body.milestones : [],
+        };
         const res = await supabaseFetch(env, 'orders', {
           method: 'POST',
-          body: JSON.stringify(body),
+          body: JSON.stringify(payload),
         });
-        return json({ order: (await res.json())[0] }, res.status, cors);
+        const rows = await res.json();
+        return json({ order: mapOrderRow(rows[0]) }, res.status, cors);
+      }
+
+      if (pathname === '/api/orders' && request.method === 'PATCH') {
+        const body = await request.json();
+        if (!body?.orderId) {
+          return json({ error: 'orderId is required' }, 400, cors);
+        }
+        const res = await supabaseFetch(env, `orders?id=eq.${encodeURIComponent(body.orderId)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ instructions: String(body.instructions || '').trim() }),
+        });
+        const rows = await res.json();
+        return json({ order: mapOrderRow(rows[0]) }, res.status, cors);
       }
 
       if (pathname === '/api/deliver' && request.method === 'POST') {
@@ -94,12 +202,14 @@ export default {
             delivered_at: new Date().toISOString(),
           }),
         });
-        return json({ ok: res.ok, order: (await res.json())[0] }, res.status, cors);
+        const rows = await res.json();
+        return json({ ok: res.ok, order: mapOrderRow(rows[0]) }, res.status, cors);
       }
 
       if (pathname === '/api/photos' && request.method === 'GET') {
         const res = await supabaseFetch(env, 'pod_photos?order=created_at.desc');
-        return json({ photos: await res.json() }, res.status, cors);
+        const rows = await res.json();
+        return json({ photos: Array.isArray(rows) ? rows.map(mapPhotoRow) : [] }, res.status, cors);
       }
 
       if (pathname === '/api/photos' && request.method === 'POST') {
@@ -120,7 +230,39 @@ export default {
           method: 'POST',
           body: JSON.stringify(payload),
         });
-        return json({ photo: (await res.json())[0] }, res.status, cors);
+        const rows = await res.json();
+        return json({ photo: mapPhotoRow(rows[0]) }, res.status, cors);
+      }
+
+      if (pathname === '/api/logs' && request.method === 'GET') {
+        const res = await supabaseFetch(env, 'audit_logs?order=created_at.desc&limit=40');
+        const rows = await res.json();
+        const logs = Array.isArray(rows)
+          ? rows.map((r) => ({
+              id: r.id,
+              actor: r.actor,
+              action: r.action,
+              detail: r.detail,
+              timestamp: r.created_at,
+            }))
+          : [];
+        return json({ logs }, res.status, cors);
+      }
+
+      if (pathname === '/api/logs' && request.method === 'POST') {
+        const body = await request.json();
+        const payload = {
+          id: body.id || `LOG-${Date.now()}`,
+          actor: body.actor || 'system',
+          action: body.action || 'EVENT',
+          detail: body.detail || '',
+        };
+        const res = await supabaseFetch(env, 'audit_logs', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        const rows = await res.json();
+        return json({ entry: rows[0] }, res.status, cors);
       }
 
       if (pathname === '/api/benchmarks' && request.method === 'POST') {

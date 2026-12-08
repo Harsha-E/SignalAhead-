@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Harsha — Signal Ahead! Case Study &amp; Interactive Mini-Player</title>
+  <title>Signal Ahead! — Engineering Documentary</title>
   <meta
     name="description"
-    content="Minimal engineering showcase for Signal Ahead! (WebPulse): 10–15s predictive dead-zone resilience, Rust/WASM 2.5D canyon routing, and secret-free Cloudflare + Supabase persistence."
+    content="Scroll-driven technical documentary for Signal Ahead! powered by WebPulse."
   />
   <link
     rel="icon"
@@ -16,251 +16,363 @@
   <link rel="stylesheet" href="css/tokens.css" />
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/sections.css" />
-  <link rel="stylesheet" href="css/portfolio.css" />
+  <link rel="stylesheet" href="css/story-doc.css" />
 </head>
 <body>
-  <div class="p-shell">
-    <header class="p-header">
-      <a href="#top" class="p-brand">
-        <span class="p-brand-mark" aria-hidden="true"></span>
-        <span>Project 01 — Signal Ahead! (WebPulse)</span>
-      </a>
-      <nav class="p-nav" aria-label="Showcase navigation">
-        <a href="#project-player" class="p-btn">Mini-Player</a>
-        <a href="#engineering-tabs" class="p-btn">Architecture &amp; Lab</a>
-        <a href="#case-study" class="p-btn">Case Study</a>
-        <a href="app.html" class="p-btn p-btn--primary">Open Full App</a>
-      </nav>
-    </header>
+  <!-- Two-Stage Asymmetric Typing Entrance -->
+  <div id="cinema-entrance" class="cinema-entrance" role="dialog" aria-label="Signal Ahead opening title sequence">
+    <div class="entrance-grid-bg" aria-hidden="true"></div>
+    <div class="entrance-crosshair entrance-crosshair--tl" aria-hidden="true">+</div>
+    <div class="entrance-crosshair entrance-crosshair--tr" aria-hidden="true">+</div>
+    <div class="entrance-crosshair entrance-crosshair--bl" aria-hidden="true">+</div>
+    <div class="entrance-crosshair entrance-crosshair--br" aria-hidden="true">+</div>
 
-    <!-- Kinetic Video-Edit Style Intro -->
-    <section id="kinetic-intro" class="kinetic-reel" aria-label="Kinetic project introduction">
-      <div class="kinetic-topbar">
-        <span class="kinetic-eyebrow">Predictive Network-Aware Logistics — SNH-WD-04</span>
-        <div class="p-nav">
-          <button type="button" id="kinetic-replay-btn" class="p-btn">Replay Intro</button>
-          <button type="button" id="kinetic-skip-btn" class="p-btn">Skip to End</button>
-        </div>
-      </div>
-
-      <div id="kinetic-stage" class="kinetic-stage" aria-live="polite"></div>
-
-      <div class="kinetic-progress-track" role="group" aria-label="Intro sequence beats">
-        <button type="button" class="kinetic-step-pill is-active" data-kinetic-step="0" aria-pressed="true">01. RTT Slope</button>
-        <button type="button" class="kinetic-step-pill" data-kinetic-step="1" aria-pressed="false">02. 15s Warning</button>
-        <button type="button" class="kinetic-step-pill" data-kinetic-step="2" aria-pressed="false">03. P0/P2 + WASM</button>
-        <button type="button" class="kinetic-step-pill" data-kinetic-step="3" aria-pressed="false">04. Signal Ahead!</button>
-      </div>
-    </section>
-
-    <!-- Project 1 Interactive Mini-Player -->
-    <section id="project-player" class="player-section" aria-label="Signal Ahead! interactive mini-player">
-      <div class="player-toolbar">
-        <div class="player-title-group">
-          <strong>Signal Ahead! — Dispatcher Console Mini-Player</strong>
-          <span>Click-to-launch preview frame · embeds app.html</span>
-        </div>
-        <div class="player-actions">
-          <button type="button" class="p-btn" data-player-viewport="desktop" aria-pressed="true">Desktop</button>
-          <button type="button" class="p-btn" data-player-viewport="mobile" aria-pressed="false">Mobile</button>
-          <a href="app.html" class="p-btn p-btn--accent">Open Full Website</a>
-        </div>
-      </div>
-
-      <div class="player-viewport-wrap">
-        <div id="player-preview-card" class="player-preview-card">
-          <div class="player-preview-copy">
-            <h2>Live Canyon Freight &amp; Dead-Zone Dispatch</h2>
-            <p>
-              Launch the interactive Dispatcher Console right inside this frame to inspect the 2.5D depth-mapped
-              canyon route, Rust/WASM road-aligned trucks, Indian parcel manifests, and real Proof-of-Delivery captures.
-            </p>
-            <div class="p-nav">
-              <button type="button" id="player-launch-btn" class="p-btn p-btn--primary">Launch Interactive Preview</button>
-              <a href="app.html" class="p-btn">Open Full App</a>
-            </div>
-          </div>
-          <div class="player-preview-visual">
-            <img src="assets/route-color.webp" width="1200" height="896" alt="Signal Ahead! Paper-Cut Canyon Route preview" />
-          </div>
-        </div>
-
-        <iframe
-          id="player-iframe"
-          class="player-iframe"
-          title="Signal Ahead! Live Dispatcher Console"
-          hidden
-        ></iframe>
-      </div>
-    </section>
-
-    <!-- Interactive Engineering Tabs (with moved Test Network Lab) -->
-    <section id="engineering-tabs" class="tabs-section" aria-label="Engineering architecture and network lab">
-      <div class="tab-bar" role="tablist" aria-label="Project deep dive">
-        <button type="button" class="tab-btn" role="tab" aria-selected="true" data-tab-target="architecture">Architecture</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="flow">Working Flow</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="different">Why It's Different</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="benefit">Max Benefit &amp; Security</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="network-lab">Live Network Lab</button>
-      </div>
-
-      <div class="tab-panel" data-tab-panel="architecture">
-        <h2>Layered Transport &amp; Secret-Free Backend Architecture</h2>
-        <p>
-          Every page in <code>app.html</code> calls plain <code>fetch('/api/...')</code> without importing scheduler internals.
-          Requests pass through a deterministic 4-layer pipeline, while GitHub Pages stays 100% static and secret-free via a Cloudflare Worker proxy to Supabase.
-        </p>
-        <div class="arch-diagram">
-          <div class="arch-node">
-            <code>1. Dispatcher UI</code>
-            <strong>app.html + Rust/WASM</strong>
-            <span>2.5D WebGL depth parallax + 1.4 KB Rust WASM spline math for road-aligned 60fps trucks.</span>
-          </div>
-          <div class="arch-node">
-            <code>2. WebPulse Scheduler</code>
-            <strong>pulse-scheduler.js</strong>
-            <span>Routes P0 (deliveries), P1 (fleet coalescing/cache), and P2 (POD photos, A/B logs) into IndexedDB.</span>
-          </div>
-          <div class="arch-node">
-            <code>3. Edge Secret Proxy</code>
-            <strong>Cloudflare Worker</strong>
-            <span>Holds Supabase service key in Wrangler secrets, enforces CORS for GitHub Pages, and isolates tables.</span>
-          </div>
-          <div class="arch-node">
-            <code>4. Persistence + Offline</code>
-            <strong>Supabase + sw.js</strong>
-            <span>Separate Postgres tables (<code>orders</code>, <code>trucks</code>, <code>pod_photos</code>, <code>ab_benchmarks</code>) + offline shell fallback.</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="tab-panel" data-tab-panel="flow" hidden>
-        <h2>10–15 Second Predictive Working Flow</h2>
-        <div class="arch-diagram">
-          <div class="arch-node">
-            <code>Step 1 · 1 Hz Probe</code>
-            <strong>EWMA RTT + Slope</strong>
-            <span>Measures smoothed RTT and linear slope (ms/s). Sustained slope &ge; 10 ms/s projects a drop 12s ahead.</span>
-          </div>
-          <div class="arch-node">
-            <code>Step 2 · Pre-Adapt</code>
-            <strong>Predicted State</strong>
-            <span>P1 polling slows (2.2s &rarr; 4.5s); P2 photo uploads defer to IndexedDB before sockets hang.</span>
-          </div>
-          <div class="arch-node">
-            <code>Step 3 · Blackout Guard</code>
-            <strong>2-of-3 Degraded Rule</strong>
-            <span>Avoids flapping on isolated packet loss; 2 of 3 failures switches to degraded mode and serves 48px fallbacks.</span>
-          </div>
-          <div class="arch-node">
-            <code>Step 4 · Recovery</code>
-            <strong>Auto-Flush Outbox</strong>
-            <span>3 consecutive clean probes restore Healthy state and drain P0/P2 IndexedDB queues in order.</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="tab-panel" data-tab-panel="different" hidden>
-        <h2>Why WebPulse Differentiates From Common Approaches</h2>
-        <table class="diff-table">
-          <thead>
-            <tr>
-              <th>Dimension</th>
-              <th>Common Reactive Apps</th>
-              <th>Signal Ahead! (WebPulse)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Detection Timing</td>
-              <td>Waits for 5–30s TCP/XHR timeout after failure</td>
-              <td>Projects RTT slope 10–15s ahead on gradual tunnel drops</td>
-            </tr>
-            <tr>
-              <td>Critical Mutations (P0)</td>
-              <td>Fails or duplicates on manual retry</td>
-              <td>Compacted JSON + idempotencyKey + IndexedDB auto-resume</td>
-            </tr>
-            <tr>
-              <td>Heavy Media (P2)</td>
-              <td>Blocks socket inside dead zones</td>
-              <td>Defers to IndexedDB &amp; pairs with 48px tiny WebP fallbacks</td>
-            </tr>
-            <tr>
-              <td>Honest Evaluation</td>
-              <td>Hides sudden disconnects or inflates stats</td>
-              <td>Separates Precision, Recall, False Positives, and Missed Events</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="tab-panel" data-tab-panel="benefit" hidden>
-        <h2>Maximum Benefit &amp; Zero-Secret Deployment</h2>
-        <div class="case-grid">
-          <div class="case-block">
-            <h3>Zero Secrets on GitHub Pages</h3>
-            <p>
-              <code>worker/src/index.js</code> proxies <code>/api/*</code> to Supabase Postgres using Cloudflare
-              <code>wrangler secret</code> keys—zero credentials ever touch the static frontend repo.
-            </p>
-          </div>
-          <div class="case-block">
-            <h3>Strict Table Isolation</h3>
-            <p>
-              <code>supabase/schema.sql</code> separates <code>pod_photos</code> from <code>ab_benchmarks</code> and
-              <code>telemetry_logs</code> so benchmark runs can never pollute Proof-of-Delivery galleries.
-            </p>
-          </div>
-          <div class="case-block">
-            <h3>Rust/WASM Precision</h3>
-            <p>
-              A 1.4 KB <code>#![no_std]</code> Rust WebAssembly module computes analytical Catmull-Rom road tangents
-              and 60fps truck kinematics with zero runtime overhead.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div class="tab-panel" data-tab-panel="network-lab" hidden>
-        <div id="portfolio-network-lab"></div>
-      </div>
-    </section>
-
-    <!-- Vertical Case Study Summary Below -->
-    <section id="case-study" class="case-study" aria-label="Project case study summary">
-      <div>
-        <h2>Case Study Summary</h2>
-        <p class="kinetic-sub">
-          Built for dead-zone freight corridors where drivers lose cellular signal inside canyon tunnels.
+    <div class="entrance-stage">
+      <div class="entrance-line entrance-line--left" id="entrance-stage-1">
+        <span class="entrance-kicker">01 // SIGNAL LOSS</span>
+        <p class="entrance-type" aria-live="polite">
+          <span id="entrance-text-1"></span><span class="entrance-caret entrance-caret--amber" id="entrance-caret-1" aria-hidden="true"></span>
         </p>
       </div>
-      <div class="case-grid">
-        <article class="case-block">
-          <h3>Problem</h3>
-          <p>
-            Standard logistics dashboards treat connectivity as binary (online vs. offline). By the time a request times out
-            in a canyon tunnel, delivery confirmations stall and heavy proof photos saturate the dying link.
-          </p>
-        </article>
-        <article class="case-block">
-          <h3>Solution</h3>
-          <p>
-            WebPulse continuously tracks RTT slope and jitter, warns 10–15s before degradation, protects P0 deliveries
-            in IndexedDB with idempotency keys, and defers P2 uploads until signal recovers.
-          </p>
-        </article>
-        <article class="case-block">
-          <h3>Measured Outcome</h3>
-          <p>
-            In deterministic Tunnel Drop A/B runs, WebPulse eliminates stalled UI mutations, compresses P0 payloads,
-            offloads heavy P2 transfers, and persists state across reloads via Service Worker + IndexedDB.
-          </p>
-        </article>
+
+      <div class="entrance-line entrance-line--right" id="entrance-stage-2">
+        <span class="entrance-kicker entrance-kicker--cobalt">02 // WEBPULSE HORIZON</span>
+        <p class="entrance-type entrance-type--sub" aria-live="polite">
+          <span id="entrance-text-2"></span><span class="entrance-caret entrance-caret--cobalt" id="entrance-caret-2" aria-hidden="true"></span>
+        </p>
       </div>
-    </section>
+    </div>
+
+    <button type="button" id="entrance-skip-btn" class="entrance-skip">
+      <span>Click or scroll to enter</span>
+      <kbd>ESC</kbd>
+    </button>
   </div>
 
-  <script type="module" src="js/portfolio.js"></script>
+  <!-- Physical 3D Out-of-Frame Hero Objects Layer (above .doc-topbar) -->
+  <div id="hero-3d-flight-layer" class="hero-3d-flight-layer" aria-hidden="true"></div>
+
+  <div class="movie-progress-track" aria-hidden="true">
+    <div id="movie-progress-bar" class="movie-progress-bar"></div>
+  </div>
+
+  <header class="doc-topbar">
+    <a href="#scene-01" class="doc-brand">
+      <span class="doc-brand-square" aria-hidden="true"></span>
+      <span>SIGNAL AHEAD!</span>
+    </a>
+    <div class="doc-topbar-actions">
+      <a href="https://github.com/Harsha-E/SignalAhead-" target="_blank" rel="noopener noreferrer" class="doc-btn" aria-label="Signal Ahead on GitHub">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.37.5 0 5.87 0 12.5c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12.5C24 5.87 18.63.5 12 .5Z"/></svg>
+        <span>GitHub</span>
+      </a>
+      <a href="#scene-06" class="doc-btn">Network Lab</a>
+      <a href="app.html" class="doc-btn doc-btn--primary">Open Live Dispatcher</a>
+    </div>
+  </header>
+
+  <nav class="chapter-rail" aria-label="Documentary chapters">
+    <span class="chapter-rail-label">Scroll Through Chapters</span>
+    <ol class="chapter-rail-list">
+      <li><a class="chapter-rail-link is-active" href="#scene-01" data-chapter-target="01"><span class="ch-prefix">CH.</span><span class="ch-num">01</span></a></li>
+      <li><a class="chapter-rail-link" href="#scene-02" data-chapter-target="02"><span class="ch-prefix">CH.</span><span class="ch-num">02</span></a></li>
+      <li><a class="chapter-rail-link" href="#scene-03" data-chapter-target="03"><span class="ch-prefix">CH.</span><span class="ch-num">03</span></a></li>
+      <li><a class="chapter-rail-link" href="#scene-04" data-chapter-target="04"><span class="ch-prefix">CH.</span><span class="ch-num">04</span></a></li>
+      <li><a class="chapter-rail-link" href="#scene-05" data-chapter-target="05"><span class="ch-prefix">CH.</span><span class="ch-num">05</span></a></li>
+      <li><a class="chapter-rail-link" href="#scene-06" data-chapter-target="06"><span class="ch-prefix">CH.</span><span class="ch-num">06</span></a></li>
+      <li><a class="chapter-rail-link" href="#scene-07" data-chapter-target="07"><span class="ch-prefix">CH.</span><span class="ch-num">07</span></a></li>
+      <li><a class="chapter-rail-link" href="#scene-08" data-chapter-target="08"><span class="ch-prefix">CH.</span><span class="ch-num">08</span></a></li>
+    </ol>
+  </nav>
+
+  <main class="doc-main">
+    <!-- SCENE 01: OPENING -->
+    <section id="scene-01" class="doc-scene" data-chapter="01">
+      <div class="poster-decor" aria-hidden="true">
+        <span class="poster-crosshair poster-crosshair--tl">+</span>
+        <span class="poster-crosshair poster-crosshair--tr">+</span>
+        <span class="poster-bracket poster-bracket--bl"></span>
+        <span class="poster-bracket poster-bracket--br"></span>
+        <div class="poster-orbital-ring poster-orbital-ring--hero"></div>
+        <div class="poster-ticks"><span>34.0522° N</span><span>//</span><span>118.2437° W</span><span>//</span><span>T-15.0S</span></div>
+      </div>
+
+      <div class="scene-meta-row">
+        <span class="scene-tag">01 — Opening</span>
+        <span class="scene-pill">
+          <span class="signal-indicator" aria-hidden="true"></span>
+          <span>WebPulse Engine</span>
+        </span>
+      </div>
+
+      <div class="split-grid camera-rig" id="camera-scene-01">
+        <div style="display:grid;gap:1.1rem;">
+          <h1 class="doc-display" data-kinetic>
+            THE NETWORK FAILS.<br />THE DELIVERY SHOULDN'T.
+          </h1>
+          <p class="doc-lead">
+            Predictive connectivity intelligence for freight corridors where networks disappear.
+          </p>
+          <div>
+            <a href="#scene-02" class="scroll-cue">
+              <span class="scroll-cue-badge" aria-hidden="true">↓</span>
+              <span>Scroll to play</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="opening-visual" id="opening-visual-box">
+          <div id="opening-diorama" class="opening-diorama-inset">
+            <img class="hero-fallback-img" src="assets/hero-color.webp" width="1024" height="1024" alt="2.5D Paper-Cut Canyon Diorama" />
+            <canvas class="hero-webgl-canvas" aria-hidden="true"></canvas>
+            <div class="hero-tunnel-glow" data-depth-anchor data-u="0.736" data-v="0.434" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 02: THE PROBLEM -->
+    <section id="scene-02" class="doc-scene" data-chapter="02">
+      <div class="poster-decor" aria-hidden="true">
+        <span class="poster-crosshair poster-crosshair--tr">+</span>
+        <span class="poster-bracket poster-bracket--bl"></span>
+        <div class="poster-ticks"><span>CH.02</span><span>//</span><span>TIMEOUT HORIZON</span></div>
+      </div>
+
+      <div class="scene-meta-row">
+        <span class="scene-tag">02 — Reactive Failure</span>
+        <span class="scene-pill">
+          <span id="problem-signal-dot" class="signal-indicator" aria-hidden="true"></span>
+          <span id="problem-phase-title">1. Open Canyon Road — Healthy Link</span>
+        </span>
+      </div>
+
+      <h2 class="doc-h2" data-kinetic>Standard apps discover failure only after timeouts.</h2>
+
+      <div class="editorial-panel camera-rig" id="camera-scene-02">
+        <div class="timeline-controls" role="group" aria-label="Network deterioration stages">
+          <button type="button" class="doc-btn" data-problem-phase="healthy" aria-pressed="true">Healthy</button>
+          <button type="button" class="doc-btn" data-problem-phase="degrading" aria-pressed="false">Degrading</button>
+          <button type="button" class="doc-btn" data-problem-phase="deadzone" aria-pressed="false">Tunnel Dead Zone</button>
+        </div>
+
+        <p id="problem-phase-desc" class="doc-lead" style="font-size:0.95rem;">
+          45ms baseline. Polls fire at full rate and heavy POD photos upload immediately.
+        </p>
+
+        <div class="problem-metrics-row">
+          <div class="problem-stat"><span>Measured RTT</span><strong id="problem-stat-rtt">45 ms</strong></div>
+          <div class="problem-stat"><span>P0 Confirmation</span><strong id="problem-stat-p0">200 OK</strong></div>
+          <div class="problem-stat"><span>POD Upload</span><strong id="problem-stat-pod">Uploading 42 KB</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 03: WEBPULSE PREDICTIVE TELEMETRY -->
+    <section id="scene-03" class="doc-scene" data-chapter="03">
+      <div class="poster-decor" aria-hidden="true">
+        <span class="poster-crosshair poster-crosshair--tl">+</span>
+        <span class="poster-bracket poster-bracket--br"></span>
+        <div class="poster-orbital-ring poster-orbital-ring--sm"></div>
+        <div class="poster-ticks"><span>EWMA 1.0HZ</span><span>//</span><span>SLOPE +12S</span></div>
+      </div>
+
+      <div class="scene-meta-row">
+        <span class="scene-tag">03 — telemetry-probe.js</span>
+        <span class="scene-pill"><span>1 Hz DES + 15s Slope Projection</span></span>
+      </div>
+
+      <h2 class="doc-h2" data-kinetic>PREDICT BEFORE FAILURE.</h2>
+
+      <div class="editorial-panel camera-rig" id="camera-scene-03">
+        <div class="timeline-controls">
+          <button type="button" class="doc-btn" data-telemetry-demo="tunnel" aria-pressed="true">Tunnel Ramp (Precursor)</button>
+          <button type="button" class="doc-btn" data-telemetry-demo="sudden" aria-pressed="false">Sudden Blackout (Missed Event)</button>
+        </div>
+
+        <canvas id="doc-telemetry-canvas" class="telemetry-canvas" width="900" height="240" aria-label="Measured RTT versus 12-second projected RTT chart"></canvas>
+
+        <div class="param-grid">
+          <div class="param-cell"><span>Signal State</span><strong id="doc-telemetry-status">Healthy</strong></div>
+          <div class="param-cell"><span>DES Slope (&ge; 9 ms/s)</span><strong id="doc-telemetry-slope">0 ms/s</strong></div>
+          <div class="param-cell"><span>15s Projected RTT</span><strong id="doc-telemetry-projected">44 ms</strong></div>
+          <div class="param-cell"><span>Evaluation</span><strong id="doc-telemetry-outcome">Monitoring 1 Hz</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 04: THREE-TIER PRIORITY ARCHITECTURE -->
+    <section id="scene-04" class="doc-scene" data-chapter="04">
+      <div class="poster-decor" aria-hidden="true">
+        <span class="poster-crosshair poster-crosshair--tr">+</span>
+        <span class="poster-bracket poster-bracket--tl"></span>
+        <div class="poster-ticks"><span>P0 · P1 · P2</span><span>//</span><span>IDEMPOTENT OUTBOX</span></div>
+      </div>
+
+      <div class="scene-meta-row">
+        <span class="scene-tag">04 — pulse-scheduler.js &amp; p0-outbox.js</span>
+      </div>
+
+      <h2 class="doc-h2" data-kinetic>PRIORITIZE WHAT MATTERS.</h2>
+
+      <div class="editorial-panel camera-rig" id="camera-scene-04">
+        <div class="timeline-controls">
+          <button type="button" class="doc-btn" data-stream-state="healthy" aria-pressed="true">Healthy</button>
+          <button type="button" class="doc-btn" data-stream-state="predicted" aria-pressed="false">Predicted</button>
+          <button type="button" class="doc-btn" data-stream-state="degraded" aria-pressed="false">Degraded</button>
+          <button type="button" class="doc-btn" data-stream-state="recover" aria-pressed="false">Recover</button>
+        </div>
+
+        <div class="streams-stack">
+          <div class="stream-lane" data-tier="p0">
+            <div class="stream-lane-head">
+              <strong>P0 — Critical (Deliveries · Compact JSON · Idempotent Outbox)</strong>
+              <span id="stream-p0-status" class="scene-tag">Active</span>
+            </div>
+            <div class="stream-track"><div id="stream-p0-packet" class="stream-packet"></div></div>
+          </div>
+
+          <div class="stream-lane" data-tier="p1">
+            <div class="stream-lane-head">
+              <strong>P1 — Important (Fleet Reads · Coalesced · Adaptive Polling)</strong>
+              <span id="stream-p1-status" class="scene-tag">Active</span>
+            </div>
+            <div class="stream-track"><div id="stream-p1-packet" class="stream-packet"></div></div>
+          </div>
+
+          <div class="stream-lane" data-tier="p2">
+            <div class="stream-lane-head">
+              <strong>P2 — Deferrable (POD Photos &amp; Logs · IndexedDB Queue)</strong>
+              <span id="stream-p2-status" class="scene-tag">Active</span>
+            </div>
+            <div class="stream-track"><div id="stream-p2-packet" class="stream-packet"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 05: THE CANYON ROUTE ENGINE (2.5D WEBGL + RUST/WASM) -->
+    <section id="scene-05" class="doc-scene" data-chapter="05">
+      <div class="poster-decor" aria-hidden="true">
+        <span class="poster-crosshair poster-crosshair--tl">+</span>
+        <span class="poster-crosshair poster-crosshair--br">+</span>
+        <div class="poster-orbital-ring poster-orbital-ring--sm"></div>
+        <div class="poster-ticks"><span>WASM 1.4KB</span><span>//</span><span>SECTOR 04 OCCLUSION</span></div>
+      </div>
+
+      <div class="scene-meta-row">
+        <span class="scene-tag">05 — 2.5D WebGL + Rust/WASM</span>
+        <span class="scene-pill"><span id="wasm-readout-engine">Loading canyon_engine.wasm…</span></span>
+      </div>
+
+      <div class="split-grid camera-rig" id="camera-scene-05">
+        <div style="display:grid;gap:1rem;">
+          <h2 class="doc-h2" data-kinetic>2.5D Depth Route &amp; Rust Kinematics.</h2>
+          <p class="doc-lead">
+            1.4 KB <code>#![no_std]</code> Rust WASM computes Catmull-Rom road tangents and Tunnel Sector 4 occlusion over 1:1 WebGL depth maps.
+          </p>
+          <div class="param-grid">
+            <div class="param-cell"><span>Progress</span><strong id="wasm-readout-progress">8%</strong></div>
+            <div class="param-cell"><span>UV</span><strong id="wasm-readout-uv">(0.432, 0.688)</strong></div>
+            <div class="param-cell"><span>Tangent</span><strong id="wasm-readout-angle">-24.0°</strong></div>
+            <div class="param-cell"><span>Corridor</span><strong id="wasm-readout-tunnel">Open Corridor</strong></div>
+          </div>
+        </div>
+
+        <div id="story-route-stage" class="story-route-stage">
+          <img class="route-fallback-img" src="assets/route-color.webp" width="1200" height="896" alt="2.5D Paper-Cut Canyon Route diorama" />
+          <canvas class="diorama-webgl-canvas" aria-hidden="true"></canvas>
+          <div id="story-wasm-truck" class="story-wasm-truck" aria-hidden="true">
+            <div id="story-wasm-rig" class="doc-courier-truck">
+              <span class="courier-cargo"></span>
+              <span class="courier-cab"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 06: PROOF THROUGH EXPERIMENTATION -->
+    <section id="scene-06" class="doc-scene" data-chapter="06">
+      <div class="poster-decor" aria-hidden="true">
+        <span class="poster-crosshair poster-crosshair--tr">+</span>
+        <span class="poster-bracket poster-bracket--bl"></span>
+        <div class="poster-ticks"><span>A/B CHAOS</span><span>//</span><span>MEASURED PROOF</span></div>
+      </div>
+
+      <div class="scene-meta-row">
+        <span class="scene-tag">06 — Live Network Lab &amp; A/B Benchmark</span>
+      </div>
+
+      <h2 class="doc-h2" data-kinetic>Measured proof under chaos.</h2>
+
+      <div id="story-network-lab" class="camera-rig"></div>
+    </section>
+
+    <!-- SCENE 07: LIVE APPLICATION -->
+    <section id="scene-07" class="doc-scene" data-chapter="07">
+      <div class="poster-decor" aria-hidden="true">
+        <span class="poster-crosshair poster-crosshair--tl">+</span>
+        <span class="poster-bracket poster-bracket--br"></span>
+        <div class="poster-ticks"><span>LIVE CONSOLE</span><span>//</span><span>WEBPULSE SYNC</span></div>
+      </div>
+
+      <div class="scene-meta-row">
+        <span class="scene-tag">07 — Live Dispatcher Console</span>
+      </div>
+
+      <h2 class="doc-h2" data-kinetic>Inspect the live application.</h2>
+
+      <div class="live-frame-wrap camera-rig" id="camera-scene-07">
+        <div class="live-frame-bar">
+          <strong>app.html#track</strong>
+          <div class="doc-topbar-actions">
+            <button type="button" class="doc-btn" data-live-viewport="desktop" aria-pressed="true">Desktop</button>
+            <button type="button" class="doc-btn" data-live-viewport="mobile" aria-pressed="false">Mobile</button>
+            <a href="app.html" target="_blank" rel="noopener" class="doc-btn doc-btn--blue">Open Fullscreen</a>
+          </div>
+        </div>
+        <iframe id="doc-live-iframe" class="live-iframe" src="app.html#track" loading="lazy" title="Signal Ahead! Live Dispatcher Console"></iframe>
+      </div>
+    </section>
+
+    <!-- SCENE 08: ARCHITECTURE & CLOSING -->
+    <section id="scene-08" class="doc-scene" data-chapter="08" style="border-bottom:0;">
+      <div class="poster-decor" aria-hidden="true">
+        <span class="poster-crosshair poster-crosshair--tl">+</span>
+        <span class="poster-crosshair poster-crosshair--tr">+</span>
+        <span class="poster-bracket poster-bracket--bl"></span>
+        <span class="poster-bracket poster-bracket--br"></span>
+        <div class="poster-orbital-ring poster-orbital-ring--hero"></div>
+        <div class="poster-ticks"><span>END-TO-END</span><span>//</span><span>SIGNAL AHEAD!</span></div>
+      </div>
+
+      <div class="scene-meta-row">
+        <span class="scene-tag">08 — End-to-End Pipeline</span>
+      </div>
+
+      <h2 class="doc-display" data-kinetic>
+        CONNECTIVITY IS UNPREDICTABLE.<br />DELIVERY SHOULDN'T BE.
+      </h2>
+
+      <div class="arch-flow-grid camera-rig" id="camera-scene-08">
+        <div class="arch-flow-node"><code>01</code><strong>Dispatcher UI</strong><span>app.html + Rust/WASM</span></div>
+        <div class="arch-flow-node"><code>02</code><strong>Telemetry</strong><span>1 Hz EWMA + 12s slope</span></div>
+        <div class="arch-flow-node"><code>03</code><strong>Scheduler</strong><span>P0 / P1 / P2 tiers</span></div>
+        <div class="arch-flow-node"><code>04</code><strong>Outbox</strong><span>IndexedDB durability</span></div>
+        <div class="arch-flow-node"><code>05</code><strong>Offline</strong><span>sw.js + 48px WebP</span></div>
+        <div class="arch-flow-node"><code>06</code><strong>Edge Proxy</strong><span>Cloudflare Worker</span></div>
+        <div class="arch-flow-node"><code>07</code><strong>Database</strong><span>Supabase Postgres</span></div>
+      </div>
+
+      <div class="doc-topbar-actions" style="padding-top:1rem;">
+        <a href="app.html" class="doc-btn doc-btn--primary">Live Dispatcher</a>
+        <a href="#scene-06" class="doc-btn">Network Lab</a>
+        <a href="https://github.com/Harsha-E/SignalAhead-" target="_blank" rel="noopener" class="doc-btn">Source Code</a>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/story/story-app.js"></script>
 </body>
 </html>

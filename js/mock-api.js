@@ -640,7 +640,22 @@ export async function mockTransport(input, init = {}, nativeFetch = null) {
   const method = (init?.method || (typeof input !== 'string' && input?.method) || 'GET').toUpperCase();
   const parsedUrl = new URL(urlStr, window.location.origin);
 
+  const remoteBase = typeof window !== 'undefined' ? window.SIGNAL_AHEAD_API_BASE : '';
   const chaos = chaosProvider();
+
+  if (remoteBase && nativeFetch && parsedUrl.pathname !== '/api/ping' && chaos.mode === 'live') {
+    try {
+      const res = await nativeFetch(`${remoteBase.replace(/\/$/, '')}${parsedUrl.pathname}`, {
+        method,
+        headers: init?.headers || { 'Content-Type': 'application/json' },
+        body: init?.body,
+      });
+      if (res.status < 500) return res;
+    } catch {
+      // Fallback cleanly to local offline/mock DB on network or 5xx error
+    }
+  }
+
   const baseLatency = Math.max(0, Number(chaos.latencyMs) || 0);
   const jitter = Math.max(0, Number(chaos.jitterMs) || 0);
   const delay = baseLatency + Math.random() * jitter;
@@ -653,20 +668,6 @@ export async function mockTransport(input, init = {}, nativeFetch = null) {
 
   if (chaos.failureRate > 0 && Math.random() < chaos.failureRate) {
     throw new TypeError('NetworkError: Simulated packet drop');
-  }
-
-  const remoteBase = typeof window !== 'undefined' ? window.SIGNAL_AHEAD_API_BASE : '';
-  if (remoteBase && nativeFetch && parsedUrl.pathname !== '/api/ping') {
-    try {
-      const res = await nativeFetch(`${remoteBase.replace(/\/$/, '')}${parsedUrl.pathname}`, {
-        method,
-        headers: init?.headers || { 'Content-Type': 'application/json' },
-        body: init?.body,
-      });
-      if (res.ok) return res;
-    } catch {
-      // Fallback cleanly to local offline/mock DB
-    }
   }
 
   return handleApiRoute(parsedUrl.pathname, method, init);
