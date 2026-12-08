@@ -19,6 +19,25 @@
   <link rel="stylesheet" href="css/story-doc.css" />
 </head>
 <body class="deck-locked">
+  <!-- Voice & Sound Permission Prompt at Entrance -->
+  <div id="voice-permission-modal" class="voice-perm-modal" role="dialog" aria-modal="true" aria-labelledby="voice-perm-title">
+    <div class="voice-perm-card">
+      <div class="voice-perm-orb" aria-hidden="true">
+        <span class="voice-perm-ring"></span>
+        <span class="voice-perm-core"></span>
+      </div>
+      <span class="type-kicker">AUDIO NARRATION // ELEVENLABS + BROWSER VOICE</span>
+      <h2 id="voice-perm-title" class="voice-perm-title">Enable Reading Voice?</h2>
+      <p class="voice-perm-desc">
+        Turn up your device volume for chapter-by-chapter engineering narration as you fade through all 8 slides.
+      </p>
+      <div class="voice-perm-actions">
+        <button type="button" id="voice-allow-btn" class="doc-btn doc-btn--primary">Enable Voice &amp; Enter</button>
+        <button type="button" id="voice-mute-btn" class="doc-btn">Continue Muted</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Physical 3D Out-of-Frame Hero Objects Layer (above .doc-topbar) -->
   <div id="hero-3d-flight-layer" class="hero-3d-flight-layer" aria-hidden="true"></div>
 
@@ -32,9 +51,19 @@
       <span>SIGNAL AHEAD!</span>
     </a>
     <div class="doc-topbar-actions">
-      <button type="button" id="doc-voice-toggle" class="doc-btn" aria-pressed="false" title="ElevenLabs / Browser Narration">
-        <span>Voice: Off</span>
-      </button>
+      <div class="voice-btn-wrap">
+        <button type="button" id="doc-voice-toggle" class="doc-btn" aria-pressed="false" title="ElevenLabs / Browser Narration">
+          <span class="voice-btn-dot" aria-hidden="true"></span>
+          <span id="doc-voice-label">Voice: Off</span>
+        </button>
+        <div id="voice-circular-tip" class="voice-circular-tip" role="note" aria-label="Voice narration available">
+          <span class="voice-tip-circle" aria-hidden="true">
+            <span class="voice-tip-pulse"></span>
+            <span class="voice-tip-icon">♪</span>
+          </span>
+          <span class="voice-tip-text">Voice guide here — turn on for narration</span>
+        </div>
+      </div>
       <a href="https://github.com/Harsha-E/SignalAhead-" target="_blank" rel="noopener noreferrer" class="doc-btn" aria-label="Signal Ahead on GitHub">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.37.5 0 5.87 0 12.5c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12.5C24 5.87 18.63.5 12 .5Z"/></svg>
         <span>GitHub</span>

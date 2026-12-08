@@ -286,18 +286,41 @@ function initDeckController() {
 
 function initVoiceControls(deckApi) {
   const btn = document.getElementById('doc-voice-toggle');
+  const labelEl = document.getElementById('doc-voice-label');
+  const tipEl = document.getElementById('voice-circular-tip');
+  const permModal = document.getElementById('voice-permission-modal');
+  const allowBtn = document.getElementById('voice-allow-btn');
+  const muteBtn = document.getElementById('voice-mute-btn');
   if (!btn) return;
 
   const renderLabel = (on) => {
     btn.setAttribute('aria-pressed', String(on));
-    const span = btn.querySelector('span');
-    if (span) span.textContent = on ? 'Voice: On' : 'Voice: Off';
+    if (labelEl) labelEl.textContent = on ? 'Voice: On' : 'Voice: Off';
+    if (on && tipEl) {
+      tipEl.classList.add('is-dismissed');
+    }
   };
 
   storyVoice.onStateChange = renderLabel;
   btn.addEventListener('click', () => {
     const on = storyVoice.toggle(deckApi.getActiveChapter());
     renderLabel(on);
+  });
+
+  const closePermModal = (enableVoice) => {
+    if (permModal) permModal.classList.add('is-hidden');
+    if (enableVoice && !storyVoice.isEnabled()) {
+      const on = storyVoice.toggle(deckApi.getActiveChapter());
+      renderLabel(on);
+    }
+  };
+
+  allowBtn?.addEventListener('click', () => closePermModal(true));
+  muteBtn?.addEventListener('click', () => closePermModal(false));
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && permModal && !permModal.classList.contains('is-hidden')) {
+      closePermModal(false);
+    }
   });
 }
 
