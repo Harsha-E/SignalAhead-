@@ -6,7 +6,7 @@
  * persists them in IndexedDB so wake-ups preserve current adaptation state.
  */
 
-const CACHE_NAME = 'signal-ahead-shell-v32';
+const CACHE_NAME = 'signal-ahead-shell-v33';
 const SW_DB_NAME = 'signal_ahead_sw_meta';
 const SW_STORE = 'sw_state';
 
@@ -36,8 +36,10 @@ const SHELL_ASSETS = [
   './js/webpulse/telemetry-probe.js',
   './js/webpulse/pulse-scheduler.js',
   './js/webpulse/chaos-simulator.js',
+  './assets/hero-color.webp',
   './assets/hero-low.webp',
   './assets/hero-depth.webp',
+  './assets/route-color.webp',
   './assets/route-low.webp',
   './assets/route-depth.webp',
   './assets/pod-photo-1-tiny.webp',
@@ -181,15 +183,10 @@ self.addEventListener('fetch', (event) => {
   if (lowFallback) {
     event.respondWith(
       (async () => {
-        const state = await restoreSwState();
-        if (state.mode === 'webpulse' && state.signal === 'degraded') {
-          const low = await caches.match(lowFallback);
-          if (low) return low;
-        }
         const cached = await caches.match(request);
         if (cached) {
           event.waitUntil(
-            fetch(request)
+            fetch(request, { cache: 'no-cache' })
               .then((res) => {
                 if (res.ok) caches.open(CACHE_NAME).then((c) => c.put(request, res));
               })
@@ -198,7 +195,7 @@ self.addEventListener('fetch', (event) => {
           return cached;
         }
         try {
-          const networkRes = await fetch(request);
+          const networkRes = await fetch(request, { cache: 'no-cache' });
           if (networkRes.ok) {
             const copy = networkRes.clone();
             caches.open(CACHE_NAME).then((c) => c.put(request, copy));
