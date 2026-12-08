@@ -964,9 +964,9 @@ html[data-active-slide="07"] .param-cell {
 #story-network-lab,
 .network-lab-frame {
   color: #0f172a;
-  width: min(100%, 960px);
+  height: min(54dvh, 540px);
+  width: min(100%, calc(min(54dvh, 540px) * 16 / 9));
   aspect-ratio: 16 / 9;
-  max-height: 54dvh;
   margin: 0 auto;
   overflow-y: auto;
   overflow-x: hidden;
