@@ -84,13 +84,9 @@ function bindNavigation() {
 }
 
 function bindSignalAndToastUI() {
-  const navSignalLabel = document.getElementById('nav-signal-label');
   const toastEl = document.getElementById('app-toast');
 
   subscribe((state) => {
-    const label = SIGNAL_LABELS[state.signal] || SIGNAL_LABELS[SIGNAL_STATES.HEALTHY];
-    if (navSignalLabel) navSignalLabel.textContent = label;
-
     if (toastEl) {
       if (state.toast) {
         toastEl.hidden = false;

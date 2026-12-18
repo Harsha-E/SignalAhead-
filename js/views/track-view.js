@@ -1,9 +1,9 @@
 /**
- * Signal Ahead! — Minimal Parcel Tracking View (#track)
- * Ultra-sleek, whitespace-led tracking interface:
- *  - Full-width Enter-to-search bar (no navbar, chips, or action buttons)
- *  - 2.5D Canyon Route showing only the active vehicle pin and final destination
- *  - Parcel details showing only Waybill ID, primary ETA, Destination, and vertical stepper
+ * Signal Ahead! — Parcel Tracking View (#track)
+ *  - Clean Enter-to-search bar
+ *  - 2.5D Canyon Route showing only the active vehicle pin
+ *  - Minimal parcel details (Waybill ID, ETA, Destination, vertical stepper)
+ *  - Bottom Bento Grid with active shipments, corridor telemetry, and architecture cards
  */
 
 import { initDepthDiorama } from '../hero-parallax.js';
@@ -17,17 +17,14 @@ import {
 import {
   evalRouteFallback,
   initWasmEngine,
+  isWasmReady,
   sampleRouteSpline,
   wasmEvalTruckFrame,
   wasmStepTruckProgress,
 } from '../wasm-engine.js';
 
 const POLL_MS = 3500;
-
-// Final destination stop only (no intermediate hub clutter)
-const CANYON_STOPS = [
-  { id: 'stop-4', name: 'Mesa Ridge Sector 4', progress: 0.91, side: 'bottom' },
-];
+const CANYON_STOPS = [];
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -68,7 +65,7 @@ export function initTrackView(rootEl) {
               id="route-diorama-stage"
               class="route-diorama-stage"
               role="region"
-              aria-label="Canyon route showing active vehicle pin and final destination"
+              aria-label="2.5D canyon delivery corridor with active vehicle pin"
             >
               <div class="route-media-blend">
                 <img
@@ -93,6 +90,8 @@ export function initTrackView(rootEl) {
           </div>
         </div>
       </div>
+
+      <section id="track-bento-grid" class="track-bento-grid" aria-label="Dispatch overview"></section>
     </div>
   `;
 
@@ -102,6 +101,7 @@ export function initTrackView(rootEl) {
   const stopsLayer = rootEl.querySelector('#route-stops-layer');
   const trucksLayer = rootEl.querySelector('#route-trucks-layer');
   const detailEl = rootEl.querySelector('#track-parcel-detail');
+  const bentoEl = rootEl.querySelector('#track-bento-grid');
 
   function getActiveOrder() {
     const state = getState();
@@ -133,22 +133,7 @@ export function initTrackView(rootEl) {
 
   function renderStops() {
     if (!stopsLayer) return;
-    stopsLayer.innerHTML = CANYON_STOPS.map((stop) => {
-      const { u, v } = sampleRouteSpline(stop.progress);
-      return `
-        <div
-          class="route-stop-pin route-stop-pin--destination"
-          style="left: ${(u * 100).toFixed(2)}%; top: ${(v * 100).toFixed(2)}%;"
-          data-depth-anchor
-          data-u="${u.toFixed(4)}"
-          data-v="${v.toFixed(4)}"
-          data-label-side="${escapeHtml(stop.side)}"
-        >
-          <span class="route-stop-dot" aria-hidden="true"></span>
-          <span class="route-stop-label">${escapeHtml(stop.name)}</span>
-        </div>
-      `;
-    }).join('');
+    stopsLayer.innerHTML = CANYON_STOPS.map(() => '').join('');
   }
 
   function renderMapTrucks() {
@@ -221,6 +206,89 @@ export function initTrackView(rootEl) {
     `;
   }
 
+  function renderBentoGrid() {
+    if (!bentoEl) return;
+    const activeOrder = getActiveOrder();
+    const activeTruck = getActiveTruck();
+    const state = getState();
+    const wasmActive = isWasmReady();
+
+    bentoEl.innerHTML = `
+      <article class="bento-card bento-card--shipments">
+        <div class="bento-card-head">
+          <span class="bento-kicker">Active Dispatch Queue</span>
+          <span class="bento-count">${orders.length} parcels</span>
+        </div>
+        <div class="bento-shipment-list">
+          ${orders
+            .slice(0, 4)
+            .map((order) => {
+              const isSelected = activeOrder?.id === order.id;
+              return `
+                <button
+                  type="button"
+                  class="bento-shipment-row ${isSelected ? 'is-active' : ''}"
+                  data-bento-order="${escapeHtml(order.id)}"
+                >
+                  <span class="bento-shipment-id">${escapeHtml(order.id)}</span>
+                  <span class="bento-shipment-dest">${escapeHtml(order.destination)}</span>
+                  <span class="bento-shipment-eta">${escapeHtml(order.eta)}</span>
+                </button>
+              `;
+            })
+            .join('')}
+        </div>
+      </article>
+
+      <article class="bento-card bento-card--corridor">
+        <div class="bento-card-head">
+          <span class="bento-kicker">Corridor Telemetry</span>
+          <span class="bento-pill">${activeTruck ? escapeHtml(activeTruck.id) : 'Fleet'}</span>
+        </div>
+        <h3 class="bento-title">${escapeHtml(activeTruck?.routeName || 'Canyon Freight Corridor')}</h3>
+        <div class="bento-stat-pair">
+          <div class="bento-stat">
+            <span>Cruise Speed</span>
+            <strong>${activeTruck ? `${activeTruck.speedKmh} km/h` : '—'}</strong>
+          </div>
+          <div class="bento-stat">
+            <span>Prediction Horizon</span>
+            <strong>15s DES</strong>
+          </div>
+        </div>
+      </article>
+
+      <article class="bento-card bento-card--compact">
+        <span class="bento-kicker">Resilience</span>
+        <h3 class="bento-title">P0 Durable Outbox</h3>
+        <p class="bento-copy">Delivery confirmations persist in IndexedDB with idempotency keys across dead zones.</p>
+      </article>
+
+      <article class="bento-card bento-card--compact">
+        <span class="bento-kicker">Kinematics</span>
+        <h3 class="bento-title">${wasmActive ? 'Rust/WASM Active' : 'Catmull-Rom Spline'}</h3>
+        <p class="bento-copy">1.4 KB analytical spline solver evaluating road tangents at 60fps over 2.5D depth maps.</p>
+      </article>
+
+      <a href="index.html#scene-06" class="bento-card bento-card--compact bento-card--link">
+        <span class="bento-kicker">Experimentation</span>
+        <h3 class="bento-title">WebPulse Network Lab →</h3>
+        <p class="bento-copy">Test 6 chaos profiles and compare Standard vs. WebPulse A/B benchmarks (${escapeHtml(state.mode)}).</p>
+      </a>
+    `;
+
+    for (const row of bentoEl.querySelectorAll('[data-bento-order]')) {
+      row.addEventListener('click', () => {
+        const orderId = row.getAttribute('data-bento-order');
+        const match = orders.find((o) => o.id === orderId);
+        if (match) {
+          setSelectedOrder(match.id);
+          if (match.assignedTruck) setSelectedTruck(match.assignedTruck);
+        }
+      });
+    }
+  }
+
   async function fetchTrackingData() {
     try {
       const [trucksRes, ordersRes] = await Promise.all([
@@ -238,6 +306,7 @@ export function initTrackView(rootEl) {
       renderStops();
       renderMapTrucks();
       renderParcelDetail();
+      renderBentoGrid();
     } catch {
       // Keep last cached display during offline blackouts
     }
@@ -323,6 +392,7 @@ export function initTrackView(rootEl) {
     ) {
       renderMapTrucks();
       renderParcelDetail();
+      renderBentoGrid();
     }
     if (state.route === 'track' && prev.route !== 'track') {
       fetchTrackingData();

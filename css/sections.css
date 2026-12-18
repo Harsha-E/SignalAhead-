@@ -609,22 +609,15 @@
    ========================================================================== */
 
 html[data-route="track"] {
-  background: #ffffff;
+  background: #f8fafc;
 }
 
 html[data-route="track"] body {
-  background: #ffffff;
-}
-
-html[data-route="track"] .site-header,
-html[data-route="track"] .site-footer {
-  display: none;
+  background: #f8fafc;
 }
 
 html[data-route="track"] .app-shell {
-  max-width: 1120px;
-  padding-top: clamp(2rem, 5vw, 4rem);
-  padding-bottom: clamp(2rem, 5vw, 4rem);
+  max-width: 1180px;
 }
 
 .track-minimal-shell {
@@ -812,6 +805,172 @@ html[data-route="track"] .app-shell {
 .milestone-list--stepper .milestone-item.is-done .milestone-title {
   color: #0f172a;
   font-weight: 600;
+}
+
+/* Bottom Bento Grid */
+.track-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.bento-card {
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  padding: 1.35rem 1.5rem;
+  display: grid;
+  gap: 0.85rem;
+  align-content: start;
+}
+
+.bento-card--shipments {
+  grid-column: span 7;
+}
+
+.bento-card--corridor {
+  grid-column: span 5;
+}
+
+.bento-card--compact {
+  grid-column: span 4;
+}
+
+.bento-card--link {
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+
+.bento-card--link:hover {
+  border-color: #1d63ed;
+  transform: translateY(-2px);
+}
+
+.bento-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.bento-kicker {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.bento-count,
+.bento-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.bento-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.bento-copy {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: #64748b;
+}
+
+.bento-shipment-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.bento-shipment-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid #f1f5f9;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.86rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.bento-shipment-row:hover {
+  border-color: #cbd5e1;
+}
+
+.bento-shipment-row.is-active {
+  border-color: #1d63ed;
+  background: rgba(29, 99, 237, 0.06);
+}
+
+.bento-shipment-id {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.bento-shipment-row.is-active .bento-shipment-id {
+  color: #1d63ed;
+}
+
+.bento-shipment-dest {
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bento-shipment-eta {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.bento-stat-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.bento-stat {
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.bento-stat span {
+  font-size: 0.72rem;
+  color: #64748b;
+}
+
+.bento-stat strong {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+@media (max-width: 900px) {
+  .bento-card--shipments,
+  .bento-card--corridor,
+  .bento-card--compact {
+    grid-column: span 12;
+  }
 }
 
 .map-card,
