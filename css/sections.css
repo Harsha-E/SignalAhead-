@@ -822,10 +822,10 @@
 .route-truck-halo {
   position: absolute;
   left: 50%;
-  top: 62%;
-  width: 40px;
+  top: 72%;
+  width: 26px;
   height: 26px;
-  border-radius: var(--radius-pill);
+  border-radius: 50%;
   transform: translate(-50%, -50%);
   background: var(--color-cobalt-soft);
   transition: background-color var(--duration-base) var(--ease-out), transform var(--duration-fast) var(--ease-out);
@@ -836,7 +836,7 @@
 }
 
 .route-truck-marker.is-selected .route-truck-halo {
-  width: 48px;
+  width: 32px;
   height: 32px;
   box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.72);
 }
@@ -880,31 +880,29 @@
   border-color: var(--color-amber);
 }
 
-.route-truck-rig {
+.route-point-dot {
   position: relative;
-  display: inline-flex;
-  transition: transform var(--duration-fast) var(--ease-out);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-cobalt);
+  border: 2.5px solid var(--color-surface);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+  transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
 }
 
-.route-truck-marker:hover .route-truck-rig {
-  filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.22));
+.route-truck-marker:hover .route-point-dot,
+.route-truck-marker.is-selected .route-point-dot {
+  transform: scale(1.22);
 }
 
-.route-truck-3d {
-  display: block;
+.route-truck-marker.is-tunnel .route-point-dot {
+  background: var(--color-terracotta);
 }
 
-.truck-cab-roof { fill: #4A87F5; }
-.truck-cab-front { fill: var(--color-cobalt); }
-.truck-cab-side { fill: #1248B5; }
-
-.route-truck-marker.is-tunnel .truck-cab-roof { fill: var(--color-terracotta); }
-.route-truck-marker.is-tunnel .truck-cab-front { fill: var(--color-terracotta-dark); }
-.route-truck-marker.is-tunnel .truck-cab-side { fill: var(--color-terracotta-deep); }
-
-.route-truck-marker.is-near-drop .truck-cab-roof { fill: var(--color-teal); }
-.route-truck-marker.is-near-drop .truck-cab-front { fill: var(--color-teal-deep); }
-.route-truck-marker.is-near-drop .truck-cab-side { fill: #0B554F; }
+.route-truck-marker.is-near-drop .route-point-dot {
+  background: var(--color-teal);
+}
 
 .fleet-mini-grid {
   display: grid;

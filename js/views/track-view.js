@@ -69,20 +69,10 @@ export function initTrackView(rootEl) {
     <div class="section-stack">
       <div class="paper-card section-card">
         <div class="section-header-row">
-          <div>
-            <span class="section-eyebrow">Live Canyon Corridor</span>
-            <h2 id="track-heading" class="section-title">Track</h2>
-            <p class="section-subtitle">
-              Follow active canyon couriers, inspect tunnel dead-zone buffers, or look up any parcel by Waybill ID.
-            </p>
-          </div>
+          <h2 id="track-heading" class="section-title">Track</h2>
           <div class="toolbar-actions">
-            <button type="button" id="track-poll-toggle" class="btn btn-secondary btn-sm">
-              Pause Live Map
-            </button>
-            <button type="button" id="track-refresh-btn" class="btn btn-secondary btn-sm">
-              Refresh Fleet
-            </button>
+            <button type="button" id="track-poll-toggle" class="btn btn-secondary btn-sm">Pause</button>
+            <button type="button" id="track-refresh-btn" class="btn btn-secondary btn-sm">Refresh</button>
           </div>
         </div>
 
@@ -92,26 +82,22 @@ export function initTrackView(rootEl) {
             id="track-search-input"
             class="pill-input"
             type="text"
-            placeholder="Search Waybill ID or Customer (e.g. SA-8401)…"
+            placeholder="Waybill ID (e.g. SA-8401)…"
             autocomplete="off"
           />
-          <button type="submit" class="btn btn-primary btn-sm">Track Parcel</button>
-          <button type="button" id="track-share-btn" class="btn btn-secondary btn-sm">Copy Share Link</button>
+          <button type="submit" class="btn btn-primary btn-sm">Track</button>
+          <button type="button" id="track-share-btn" class="btn btn-secondary btn-sm">Share</button>
         </form>
 
         <div id="track-quick-chips" class="chip-row" aria-label="Sample waybills"></div>
 
         <div class="track-layout">
-          <!-- Interactive 3D Depth-Mapped Paper-Cut Canyon Route -->
           <div class="mini-card map-card">
             <div class="map-card-header">
-              <div>
-                <h3 class="card-title">Paper-Cut Canyon Route</h3>
-                <p class="card-meta">Move cursor over the 3D canyon or click any moving truck or hub pin</p>
-              </div>
+              <h3 class="card-title">Canyon Route</h3>
               <span class="status-pill status-pill--signal">
                 <span class="signal-dot" aria-hidden="true"></span>
-                <span id="track-map-signal">Live Telemetry</span>
+                <span id="track-map-signal">Live</span>
               </span>
             </div>
 
@@ -199,15 +185,8 @@ export function initTrackView(rootEl) {
       evalRouteFallback
     );
 
-    el.style.transform = `translate3d(${frame.px.toFixed(2)}px, ${frame.py.toFixed(2)}px, 0) translate(-50%, -62%)`;
+    el.style.transform = `translate3d(${frame.px.toFixed(2)}px, ${frame.py.toFixed(2)}px, 0) translate(-50%, -50%)`;
     el.classList.toggle('is-in-tunnel', frame.inTunnel);
-
-    const rig = el.querySelector('.route-truck-rig');
-    if (rig) {
-      const deg = frame.angleDeg;
-      const flipY = Math.abs(deg) > 90 ? -1 : 1;
-      rig.style.transform = `rotate(${deg.toFixed(1)}deg) scaleY(${flipY})`;
-    }
   }
 
   function renderStops() {
@@ -275,20 +254,7 @@ export function initTrackView(rootEl) {
           >
             <span class="route-truck-halo" aria-hidden="true"></span>
             <span class="route-truck-tag">${escapeHtml(truck.id.replace('TRK-', 'T'))}</span>
-            <span class="route-truck-rig" aria-hidden="true">
-              <svg class="route-truck-3d" viewBox="0 0 46 26" width="38" height="22">
-                <ellipse cx="22" cy="19" rx="17" ry="5" fill="rgba(15,23,42,0.22)" />
-                <rect x="4" y="6" width="24" height="12" rx="2.5" fill="#FFFDF8" stroke="#D8C3AE" stroke-width="1" />
-                <rect x="6" y="8" width="20" height="4" rx="1" fill="#F2DEC9" />
-                <rect x="27" y="7" width="12" height="10" rx="2.5" class="truck-cab-front" />
-                <rect x="29" y="8.5" width="7" height="4" rx="1" class="truck-cab-roof" />
-                <rect x="36" y="9" width="2.5" height="6" rx="1" fill="#BAE6FD" />
-                <circle cx="11" cy="18" r="2.6" fill="#0F172A" />
-                <circle cx="33" cy="18" r="2.6" fill="#0F172A" />
-                <circle cx="39" cy="10" r="1.2" fill="#FACC15" />
-                <circle cx="39" cy="14" r="1.2" fill="#FACC15" />
-              </svg>
-            </span>
+            <span class="route-point-dot" aria-hidden="true"></span>
           </button>
         `;
       })
@@ -369,12 +335,12 @@ export function initTrackView(rootEl) {
         <div>
           <span class="mini-badge">${escapeHtml(order.serviceTier)}</span>
           <h3 class="parcel-id">${escapeHtml(order.id)}</h3>
-          <p class="card-meta">Recipient: <strong>${escapeHtml(order.customer)}</strong></p>
+          <p class="card-meta"><strong>${escapeHtml(order.customer)}</strong></p>
         </div>
         <div class="parcel-eta-box">
-          <span class="eta-label">Estimated Arrival</span>
+          <span class="eta-label">ETA</span>
           <strong class="eta-value">${escapeHtml(order.eta)}</strong>
-          <span class="card-meta">${order.status === 'delivered' ? 'Completed' : `${order.etaMinutes} min away`}</span>
+          <span class="card-meta">${order.status === 'delivered' ? 'Done' : `${order.etaMinutes}m`}</span>
         </div>
       </div>
 
@@ -384,21 +350,21 @@ export function initTrackView(rootEl) {
           <strong>${escapeHtml(order.destination)}</strong>
         </div>
         <div class="meta-tile">
-          <span class="meta-label">Courier Unit</span>
-          <strong>${escapeHtml(order.assignedTruck)} ${truck ? `(${escapeHtml(truck.driver)})` : ''}</strong>
+          <span class="meta-label">Unit</span>
+          <strong>${escapeHtml(order.assignedTruck)}</strong>
         </div>
         <div class="meta-tile">
           <span class="meta-label">Status</span>
           <strong>${escapeHtml(formatStatusLabel(order.status))}</strong>
         </div>
         <div class="meta-tile">
-          <span class="meta-label">Signal / Weight</span>
-          <strong>${truck ? `${truck.signalDbm} dBm` : 'N/A'} · ${escapeHtml(order.weightKg)} kg</strong>
+          <span class="meta-label">Signal</span>
+          <strong>${truck ? `${truck.signalDbm} dBm` : '—'}</strong>
         </div>
       </div>
 
       <div class="timeline-block">
-        <h4 class="sub-heading">Shipment Journey</h4>
+        <h4 class="sub-heading">Journey</h4>
         <ol class="milestone-list">
           ${order.milestones
             .map(
@@ -419,10 +385,7 @@ export function initTrackView(rootEl) {
       </div>
 
       <form id="track-notes-form" class="notes-form">
-        <div class="notes-header">
-          <label for="track-notes-input" class="sub-heading">Delivery Instructions</label>
-          <span class="rbac-tag">${canEditNotes ? 'Editable' : 'Read-only in Driver portal'}</span>
-        </div>
+        <label for="track-notes-input" class="sub-heading">Instructions</label>
         <div class="notes-row">
           <input
             id="track-notes-input"
@@ -438,13 +401,6 @@ export function initTrackView(rootEl) {
           }
         </div>
       </form>
-
-      <div class="parcel-footer-actions">
-        <label class="toggle-inline">
-          <input id="track-alert-checkbox" type="checkbox" ${alertsEnabled ? 'checked' : ''} />
-          <span>Tunnel approach &amp; delivery notifications</span>
-        </label>
-      </div>
     `;
 
     const notesForm = detailEl.querySelector('#track-notes-form');
@@ -501,14 +457,14 @@ export function initTrackView(rootEl) {
         const oData = await ordersRes.json();
         orders = oData.orders || [];
       }
-      if (mapSignalEl) mapSignalEl.textContent = 'Live Telemetry';
+      if (mapSignalEl) mapSignalEl.textContent = 'Live';
       renderStops();
       renderMapTrucks();
       renderFleetCards();
       renderQuickChips();
       renderParcelDetail();
     } catch {
-      if (mapSignalEl) mapSignalEl.textContent = 'Link Dropped · Cached View';
+      if (mapSignalEl) mapSignalEl.textContent = 'Offline';
     }
   }
 
@@ -607,7 +563,7 @@ export function initTrackView(rootEl) {
 
   pollToggleBtn?.addEventListener('click', () => {
     pollingActive = !pollingActive;
-    pollToggleBtn.textContent = pollingActive ? 'Pause Live Map' : 'Resume Live Map';
+    pollToggleBtn.textContent = pollingActive ? 'Pause' : 'Resume';
     if (pollingActive) {
       lastFrameTime = performance.now();
       schedulePoll();
