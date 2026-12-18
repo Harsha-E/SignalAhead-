@@ -1,12 +1,12 @@
 /**
- * Signal Ahead! — Track View (#track)
- * Interactive 3D depth-mapped Paper-Cut Canyon Route, 60fps smooth-moving trucks
- * along a calibrated UV spline, waybill lookup, milestone journey timeline,
- * and RBAC-aware delivery instructions editor.
+ * Signal Ahead! — Minimal Parcel Tracking View (#track)
+ * Ultra-sleek, whitespace-led tracking interface:
+ *  - Full-width Enter-to-search bar (no navbar, chips, or action buttons)
+ *  - 2.5D Canyon Route showing only the active vehicle pin and final destination
+ *  - Parcel details showing only Waybill ID, primary ETA, Destination, and vertical stepper
  */
 
 import { initDepthDiorama } from '../hero-parallax.js';
-import { CAPABILITIES, can } from '../rbac.js';
 import {
   getState,
   setSelectedOrder,
@@ -24,25 +24,10 @@ import {
 
 const POLL_MS = 3500;
 
+// Final destination stop only (no intermediate hub clutter)
 const CANYON_STOPS = [
-  { id: 'stop-1', name: 'Canyon North Hub', progress: 0.08, detail: 'Dispatch & manifests', side: 'left' },
-  { id: 'stop-2', name: 'Red Rock Hub', progress: 0.34, detail: 'Mid-gorge relay', side: 'left' },
-  { id: 'stop-3', name: 'Sector 4 Gate', progress: 0.65, detail: 'Dead-zone buffer (10–15s lead)', side: 'bottom' },
-  { id: 'stop-4', name: 'Mesa Ridge Sector 4', progress: 0.91, detail: 'Final drop zone', side: 'bottom' },
+  { id: 'stop-4', name: 'Mesa Ridge Sector 4', progress: 0.91, side: 'bottom' },
 ];
-
-function formatStatusLabel(status) {
-  switch (status) {
-    case 'approaching-tunnel':
-      return 'Approaching Tunnel';
-    case 'out-for-delivery':
-      return 'Out for Delivery';
-    case 'delivered':
-      return 'Delivered';
-    default:
-      return 'In Transit';
-  }
-}
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -57,104 +42,54 @@ export function initTrackView(rootEl) {
 
   let trucks = [];
   let orders = [];
-  let pollingActive = true;
   let pollTimer = null;
-  let alertsEnabled = true;
   let dioramaController = null;
   let lastFrameTime = performance.now();
   const visualProgress = new Map();
   const truckNodes = new Map();
 
   rootEl.innerHTML = `
-    <div class="section-stack">
-      <div class="paper-card section-card">
-        <div class="section-header-row">
-          <h2 id="track-heading" class="section-title">Track</h2>
-          <div class="toolbar-actions">
-            <button type="button" id="track-poll-toggle" class="btn btn-secondary btn-sm">Pause</button>
-            <button type="button" id="track-refresh-btn" class="btn btn-secondary btn-sm">Refresh</button>
+    <div class="track-minimal-shell">
+      <form id="track-search-form" class="waybill-bar waybill-bar--minimal" role="search" aria-label="Search Waybill ID">
+        <label for="track-search-input" class="sr-only">Waybill ID</label>
+        <input
+          id="track-search-input"
+          class="track-search-minimal"
+          type="search"
+          placeholder="Search Waybill ID (e.g. SA-8401) — press Enter"
+          autocomplete="off"
+        />
+      </form>
+
+      <div class="track-layout track-layout--minimal">
+        <div class="mini-card map-card map-card--minimal">
+          <div class="canyon-map-wrap canyon-map-wrap--minimal">
+            <div
+              id="route-diorama-stage"
+              class="route-diorama-stage"
+              role="region"
+              aria-label="Canyon route showing active vehicle pin and final destination"
+            >
+              <div class="route-media-blend">
+                <img
+                  class="route-fallback-img"
+                  src="assets/route-color.webp"
+                  width="1200"
+                  height="896"
+                  alt="3D canyon delivery route"
+                />
+                <canvas class="diorama-webgl-canvas" aria-hidden="true"></canvas>
+              </div>
+
+              <div id="route-stops-layer" class="route-overlay-layer"></div>
+              <div id="route-trucks-layer" class="route-overlay-layer"></div>
+            </div>
           </div>
         </div>
 
-        <form id="track-search-form" class="waybill-bar" role="search" aria-label="Track parcel by Waybill ID">
-          <label for="track-search-input" class="sr-only">Waybill or Tracking ID</label>
-          <input
-            id="track-search-input"
-            class="pill-input"
-            type="text"
-            placeholder="Waybill ID (e.g. SA-8401)…"
-            autocomplete="off"
-          />
-          <button type="submit" class="btn btn-primary btn-sm">Track</button>
-          <button type="button" id="track-share-btn" class="btn btn-secondary btn-sm">Share</button>
-        </form>
-
-        <div id="track-quick-chips" class="chip-row" aria-label="Sample waybills"></div>
-
-        <div class="track-layout">
-          <div class="mini-card map-card">
-            <div class="map-card-header">
-              <h3 class="card-title">Canyon Route</h3>
-              <span class="status-pill status-pill--signal">
-                <span class="signal-dot" aria-hidden="true"></span>
-                <span id="track-map-signal">Live</span>
-              </span>
-            </div>
-
-            <div class="canyon-map-wrap">
-              <div
-                id="route-diorama-stage"
-                class="route-diorama-stage"
-                role="region"
-                aria-label="Interactive 3D depth-mapped canyon delivery route showing four stops, Tunnel Sector 4, and moving trucks"
-              >
-                <div class="route-media-blend">
-                  <img
-                    class="route-fallback-img"
-                    src="assets/route-color.webp"
-                    width="1200"
-                    height="896"
-                    alt="3D paper-cut terracotta canyon delivery route diorama"
-                  />
-                  <canvas class="diorama-webgl-canvas" aria-hidden="true"></canvas>
-                </div>
-
-                <!-- Depth-locked Tunnel Sector 4 mouth glow -->
-                <div
-                  class="route-tunnel-glow"
-                  data-depth-anchor
-                  data-u="0.742"
-                  data-v="0.442"
-                  aria-hidden="true"
-                ></div>
-
-                <!-- Depth-locked Relay Tower pulsing signal beacon -->
-                <div
-                  class="route-tower-beacon"
-                  data-depth-anchor
-                  data-u="0.718"
-                  data-v="0.212"
-                  aria-hidden="true"
-                >
-                  <svg class="beacon-svg" viewBox="0 0 80 80">
-                    <circle class="beacon-halo" cx="40" cy="40" r="14"></circle>
-                    <circle class="beacon-ring" cx="40" cy="40" r="15"></circle>
-                    <circle class="beacon-ring beacon-ring--delayed" cx="40" cy="40" r="15"></circle>
-                    <circle class="beacon-core" cx="40" cy="40" r="4.5"></circle>
-                  </svg>
-                </div>
-
-                <div id="route-stops-layer" class="route-overlay-layer"></div>
-                <div id="route-trucks-layer" class="route-overlay-layer"></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Selected Parcel Journey & Details -->
-          <div class="mini-card parcel-card">
-            <div id="track-parcel-detail" class="parcel-detail-body">
-              <p class="card-meta">Loading parcel telemetry…</p>
-            </div>
+        <div class="mini-card parcel-card parcel-card--minimal">
+          <div id="track-parcel-detail" class="parcel-detail-body parcel-detail-body--minimal">
+            <p class="card-meta">Loading…</p>
           </div>
         </div>
       </div>
@@ -163,16 +98,24 @@ export function initTrackView(rootEl) {
 
   const searchForm = rootEl.querySelector('#track-search-form');
   const searchInput = rootEl.querySelector('#track-search-input');
-  const shareBtn = rootEl.querySelector('#track-share-btn');
-  const pollToggleBtn = rootEl.querySelector('#track-poll-toggle');
-  const refreshBtn = rootEl.querySelector('#track-refresh-btn');
-  const chipsEl = rootEl.querySelector('#track-quick-chips');
   const routeStageEl = rootEl.querySelector('#route-diorama-stage');
   const stopsLayer = rootEl.querySelector('#route-stops-layer');
   const trucksLayer = rootEl.querySelector('#route-trucks-layer');
   const detailEl = rootEl.querySelector('#track-parcel-detail');
 
-  function positionTruckNode(el, truck, progress, ox, oy, stageWidth, stageHeight, sampleDepth) {
+  function getActiveOrder() {
+    const state = getState();
+    return orders.find((o) => o.id === state.selectedOrderId) || orders[0] || null;
+  }
+
+  function getActiveTruck() {
+    const state = getState();
+    const order = getActiveOrder();
+    const targetId = order?.assignedTruck || state.selectedTruckId || 'TRK-02';
+    return trucks.find((t) => t.id === targetId) || trucks.find((t) => t.id === 'TRK-02') || trucks[0] || null;
+  }
+
+  function positionTruckNode(el, progress, ox, oy, stageWidth, stageHeight, sampleDepth) {
     const { u, v } = sampleRouteSpline(progress);
     const depth = sampleDepth ? sampleDepth(u, v) : 0.45;
     const frame = wasmEvalTruckFrame(
@@ -186,7 +129,6 @@ export function initTrackView(rootEl) {
     );
 
     el.style.transform = `translate3d(${frame.px.toFixed(2)}px, ${frame.py.toFixed(2)}px, 0) translate(-50%, -50%)`;
-    el.classList.toggle('is-in-tunnel', frame.inTunnel);
   }
 
   function renderStops() {
@@ -194,71 +136,42 @@ export function initTrackView(rootEl) {
     stopsLayer.innerHTML = CANYON_STOPS.map((stop) => {
       const { u, v } = sampleRouteSpline(stop.progress);
       return `
-        <button
-          type="button"
-          class="route-stop-pin"
+        <div
+          class="route-stop-pin route-stop-pin--destination"
           style="left: ${(u * 100).toFixed(2)}%; top: ${(v * 100).toFixed(2)}%;"
           data-depth-anchor
           data-u="${u.toFixed(4)}"
           data-v="${v.toFixed(4)}"
-          data-label-side="${escapeHtml(stop.side || 'bottom')}"
-          data-stop-id="${escapeHtml(stop.id)}"
-          aria-label="${escapeHtml(stop.name)} — ${escapeHtml(stop.detail)}"
+          data-label-side="${escapeHtml(stop.side)}"
         >
           <span class="route-stop-dot" aria-hidden="true"></span>
           <span class="route-stop-label">${escapeHtml(stop.name)}</span>
-        </button>
+        </div>
       `;
     }).join('');
-
-    for (const btn of stopsLayer.querySelectorAll('[data-stop-id]')) {
-      btn.addEventListener('click', () => {
-        const stopId = btn.getAttribute('data-stop-id');
-        const stop = CANYON_STOPS.find((s) => s.id === stopId);
-        if (stop) {
-          showToast(`${stop.name} · ${stop.detail}`, 'info');
-        }
-      });
-    }
-  }
-
-  function syncTruckTargets() {
-    for (const truck of trucks) {
-      if (!visualProgress.has(truck.id)) {
-        visualProgress.set(truck.id, truck.progress);
-      }
-    }
   }
 
   function renderMapTrucks() {
     if (!trucksLayer) return;
-    syncTruckTargets();
-    const { selectedTruckId } = getState();
+    const activeTruck = getActiveTruck();
 
-    trucksLayer.innerHTML = trucks
-      .map((truck) => {
-        const isSelected = truck.id === selectedTruckId;
-        const statusClass =
-          truck.status === 'approaching-tunnel'
-            ? 'is-tunnel'
-            : truck.status === 'out-for-delivery'
-              ? 'is-near-drop'
-              : 'is-steady';
+    if (!activeTruck) {
+      trucksLayer.innerHTML = '';
+      truckNodes.clear();
+      return;
+    }
 
-        return `
-          <button
-            type="button"
-            class="route-truck-marker ${statusClass} ${isSelected ? 'is-selected' : ''}"
-            data-truck-select="${escapeHtml(truck.id)}"
-            aria-label="Select ${escapeHtml(truck.id)} carrying ${escapeHtml(truck.activeOrderId)} (${escapeHtml(formatStatusLabel(truck.status))})"
-          >
-            <span class="route-truck-halo" aria-hidden="true"></span>
-            <span class="route-truck-tag">${escapeHtml(truck.id.replace('TRK-', 'T'))}</span>
-            <span class="route-point-dot" aria-hidden="true"></span>
-          </button>
-        `;
-      })
-      .join('');
+    trucksLayer.innerHTML = `
+      <div
+        class="route-truck-marker is-selected"
+        data-truck-select="${escapeHtml(activeTruck.id)}"
+        aria-label="Active vehicle ${escapeHtml(activeTruck.id)}"
+      >
+        <span class="route-truck-halo" aria-hidden="true"></span>
+        <span class="route-truck-tag">${escapeHtml(activeTruck.id.replace('TRK-', 'T'))}</span>
+        <span class="route-point-dot" aria-hidden="true"></span>
+      </div>
+    `;
 
     truckNodes.clear();
     const stageWidth = routeStageEl?.clientWidth || 720;
@@ -266,182 +179,47 @@ export function initTrackView(rootEl) {
     const offset = dioramaController?.getOffset?.() || { ox: 0, oy: 0 };
     const sampleDepth = dioramaController?.sampleDepth || null;
 
-    for (const marker of trucksLayer.querySelectorAll('[data-truck-select]')) {
-      const id = marker.getAttribute('data-truck-select');
-      const truck = trucks.find((t) => t.id === id);
-      if (truck) {
-        truckNodes.set(id, marker);
-        const prog = visualProgress.get(id) ?? truck.progress;
-        positionTruckNode(marker, truck, prog, offset.ox, offset.oy, stageWidth, stageHeight, sampleDepth);
-      }
-
-      marker.addEventListener('click', () => {
-        if (truck) {
-          setSelectedTruck(truck.id);
-          if (truck.activeOrderId) setSelectedOrder(truck.activeOrderId);
-        }
-      });
-    }
-  }
-
-  function renderFleetCards() {
-    // Fleet mini-cards removed to keep #track uncluttered; trucks are selectable on the map and via waybill chips.
-  }
-
-  function renderQuickChips() {
-    if (!chipsEl) return;
-    const { selectedOrderId } = getState();
-    chipsEl.innerHTML = orders
-      .slice(0, 5)
-      .map(
-        (order) => `
-          <button
-            type="button"
-            class="waybill-chip ${order.id === selectedOrderId ? 'is-active' : ''}"
-            data-waybill-chip="${escapeHtml(order.id)}"
-          >
-            <span>${escapeHtml(order.id)}</span>
-            <span class="chip-sub">${escapeHtml(order.customer.split(' ')[0])}</span>
-          </button>
-        `
-      )
-      .join('');
-
-    for (const chip of chipsEl.querySelectorAll('[data-waybill-chip]')) {
-      chip.addEventListener('click', () => {
-        const orderId = chip.getAttribute('data-waybill-chip');
-        const order = orders.find((o) => o.id === orderId);
-        if (order) {
-          setSelectedOrder(order.id);
-          if (order.assignedTruck) setSelectedTruck(order.assignedTruck);
-        }
-      });
+    const marker = trucksLayer.querySelector('[data-truck-select]');
+    if (marker) {
+      truckNodes.set(activeTruck.id, marker);
+      const prog = visualProgress.get(activeTruck.id) ?? activeTruck.progress;
+      positionTruckNode(marker, prog, offset.ox, offset.oy, stageWidth, stageHeight, sampleDepth);
     }
   }
 
   function renderParcelDetail() {
     if (!detailEl) return;
-    const state = getState();
-    const order = orders.find((o) => o.id === state.selectedOrderId) || orders[0];
+    const order = getActiveOrder();
     if (!order) {
-      detailEl.innerHTML = `<p class="card-meta">No active parcels found.</p>`;
+      detailEl.innerHTML = `<p class="card-meta">No parcel found.</p>`;
       return;
     }
-    const truck = trucks.find((t) => t.id === order.assignedTruck);
-    const canEditNotes = can(state.user.role, CAPABILITIES.EDIT_DELIVERY_NOTES);
 
     detailEl.innerHTML = `
-      <div class="parcel-header">
-        <div>
-          <span class="mini-badge">${escapeHtml(order.serviceTier)}</span>
-          <h3 class="parcel-id">${escapeHtml(order.id)}</h3>
-          <p class="card-meta"><strong>${escapeHtml(order.customer)}</strong></p>
-        </div>
-        <div class="parcel-eta-box">
-          <span class="eta-label">ETA</span>
-          <strong class="eta-value">${escapeHtml(order.eta)}</strong>
-          <span class="card-meta">${order.status === 'delivered' ? 'Done' : `${order.etaMinutes}m`}</span>
-        </div>
+      <div class="parcel-header parcel-header--minimal">
+        <h3 class="parcel-id parcel-id--minimal">${escapeHtml(order.id)}</h3>
+        <strong class="eta-value eta-value--minimal">${escapeHtml(order.eta)}</strong>
       </div>
 
-      <div class="parcel-meta-grid">
-        <div class="meta-tile">
-          <span class="meta-label">Destination</span>
-          <strong>${escapeHtml(order.destination)}</strong>
-        </div>
-        <div class="meta-tile">
-          <span class="meta-label">Unit</span>
-          <strong>${escapeHtml(order.assignedTruck)}</strong>
-        </div>
-        <div class="meta-tile">
-          <span class="meta-label">Status</span>
-          <strong>${escapeHtml(formatStatusLabel(order.status))}</strong>
-        </div>
-        <div class="meta-tile">
-          <span class="meta-label">Signal</span>
-          <strong>${truck ? `${truck.signalDbm} dBm` : '—'}</strong>
-        </div>
+      <div class="destination-block">
+        <span class="meta-label">Destination</span>
+        <strong class="destination-value">${escapeHtml(order.destination)}</strong>
       </div>
 
-      <div class="timeline-block">
-        <h4 class="sub-heading">Journey</h4>
-        <ol class="milestone-list">
-          ${order.milestones
-            .map(
-              (m) => `
-              <li class="milestone-item ${m.done ? 'is-done' : ''}">
-                <span class="milestone-dot" aria-hidden="true"></span>
-                <div>
-                  <div class="milestone-title">${escapeHtml(m.title)}</div>
-                  <div class="milestone-meta">${escapeHtml(m.place)} · ${escapeHtml(
-                    m.time.includes('T') ? new Date(m.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : m.time
-                  )}</div>
-                </div>
-              </li>
-            `
-            )
-            .join('')}
-        </ol>
-      </div>
-
-      <form id="track-notes-form" class="notes-form">
-        <label for="track-notes-input" class="sub-heading">Instructions</label>
-        <div class="notes-row">
-          <input
-            id="track-notes-input"
-            class="pill-input"
-            type="text"
-            value="${escapeHtml(order.instructions)}"
-            ${canEditNotes ? '' : 'disabled'}
-          />
-          ${
-            canEditNotes
-              ? `<button type="submit" class="btn btn-secondary btn-sm">Save</button>`
-              : ''
-          }
-        </div>
-      </form>
+      <ol class="milestone-list milestone-list--stepper">
+        ${order.milestones
+          .map(
+            (m) => `
+            <li class="milestone-item ${m.done ? 'is-done' : ''}">
+              <span class="milestone-dot" aria-hidden="true"></span>
+              <span class="milestone-title">${escapeHtml(m.title)}</span>
+            </li>
+          `
+          )
+          .join('')}
+      </ol>
     `;
-
-    const notesForm = detailEl.querySelector('#track-notes-form');
-    const notesInput = detailEl.querySelector('#track-notes-input');
-    if (notesForm && canEditNotes) {
-      notesForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        try {
-          const res = await fetch('/api/orders', {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              orderId: order.id,
-              instructions: notesInput.value,
-              actor: state.user.role,
-            }),
-          });
-          if (!res.ok) throw new Error('Update failed');
-          showToast(`Saved delivery instructions for ${order.id}`, 'success');
-          await fetchTrackingData();
-        } catch (err) {
-          showToast(err.message || 'Unable to save instructions', 'error');
-        }
-      });
-    }
-
-    const alertCb = detailEl.querySelector('#track-alert-checkbox');
-    if (alertCb) {
-      alertCb.addEventListener('change', () => {
-        alertsEnabled = alertCb.checked;
-        showToast(
-          alertsEnabled
-            ? `Alerts enabled for ${order.id} (tunnel & doorstep milestones)`
-            : `Alerts muted for ${order.id}`,
-          'info'
-        );
-      });
-    }
   }
-
-  const mapSignalEl = rootEl.querySelector('#track-map-signal');
 
   async function fetchTrackingData() {
     try {
@@ -457,20 +235,16 @@ export function initTrackView(rootEl) {
         const oData = await ordersRes.json();
         orders = oData.orders || [];
       }
-      if (mapSignalEl) mapSignalEl.textContent = 'Live';
       renderStops();
       renderMapTrucks();
-      renderFleetCards();
-      renderQuickChips();
       renderParcelDetail();
     } catch {
-      if (mapSignalEl) mapSignalEl.textContent = 'Offline';
+      // Keep last cached display during offline blackouts
     }
   }
 
   function schedulePoll() {
     if (pollTimer) clearTimeout(pollTimer);
-    if (!pollingActive) return;
     pollTimer = setTimeout(async () => {
       if (getState().route === 'track') {
         await fetchTrackingData();
@@ -486,26 +260,13 @@ export function initTrackView(rootEl) {
     const match = orders.find(
       (o) =>
         o.id.toLowerCase().includes(query) ||
-        o.customer.toLowerCase().includes(query) ||
         o.assignedTruck.toLowerCase().includes(query)
     );
     if (match) {
       setSelectedOrder(match.id);
       if (match.assignedTruck) setSelectedTruck(match.assignedTruck);
-      showToast(`Focused parcel ${match.id}`, 'success');
     } else {
       showToast(`No parcel matched "${searchInput.value.trim()}"`, 'error');
-    }
-  });
-
-  shareBtn?.addEventListener('click', async () => {
-    const orderId = getState().selectedOrderId;
-    const url = `${window.location.origin}${window.location.pathname}#track?id=${encodeURIComponent(orderId)}`;
-    try {
-      await navigator.clipboard?.writeText(url);
-      showToast(`Copied tracking link for ${orderId}`, 'success');
-    } catch {
-      showToast(`Tracking URL ready: #track?id=${orderId}`, 'info');
     }
   });
 
@@ -513,28 +274,22 @@ export function initTrackView(rootEl) {
     const dt = Math.min(0.1, Math.max(0, (now - lastFrameTime) / 1000));
     lastFrameTime = now;
 
-    for (const truck of trucks) {
-      const node = truckNodes.get(truck.id);
-      if (!node) continue;
+    const truck = getActiveTruck();
+    if (!truck) return;
+    const node = truckNodes.get(truck.id);
+    if (!node) return;
 
-      let current = visualProgress.get(truck.id) ?? truck.progress;
-      const target = truck.progress;
+    let current = visualProgress.get(truck.id) ?? truck.progress;
+    const target = truck.progress;
 
-      if (reducedMotion) {
-        current = target;
-      } else {
-        current = wasmStepTruckProgress(
-          current,
-          target,
-          truck.speedKmh || 58,
-          dt,
-          !pollingActive
-        );
-      }
-
-      visualProgress.set(truck.id, current);
-      positionTruckNode(node, truck, current, ox, oy, stageWidth, stageHeight, sampleDepth);
+    if (reducedMotion) {
+      current = target;
+    } else {
+      current = wasmStepTruckProgress(current, target, truck.speedKmh || 58, dt, false);
     }
+
+    visualProgress.set(truck.id, current);
+    positionTruckNode(node, current, ox, oy, stageWidth, stageHeight, sampleDepth);
   }
 
   let fallbackRafId = null;
@@ -561,30 +316,12 @@ export function initTrackView(rootEl) {
     fallbackRafId = requestAnimationFrame(tick);
   }
 
-  pollToggleBtn?.addEventListener('click', () => {
-    pollingActive = !pollingActive;
-    pollToggleBtn.textContent = pollingActive ? 'Pause' : 'Resume';
-    if (pollingActive) {
-      lastFrameTime = performance.now();
-      schedulePoll();
-    } else if (pollTimer) {
-      clearTimeout(pollTimer);
-    }
-  });
-
-  refreshBtn?.addEventListener('click', () => {
-    fetchTrackingData();
-  });
-
   subscribe((state, prev) => {
     if (
       state.selectedOrderId !== prev.selectedOrderId ||
-      state.selectedTruckId !== prev.selectedTruckId ||
-      state.user.role !== prev.user.role
+      state.selectedTruckId !== prev.selectedTruckId
     ) {
       renderMapTrucks();
-      renderFleetCards();
-      renderQuickChips();
       renderParcelDetail();
     }
     if (state.route === 'track' && prev.route !== 'track') {

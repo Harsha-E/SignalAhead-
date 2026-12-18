@@ -5,7 +5,7 @@
  * feeds latency, jitter, packet drop, and blackout parameters into it.
  */
 
-const STORAGE_KEY = 'signal_ahead_mock_db_v2';
+const STORAGE_KEY = 'signal_ahead_mock_db_v3';
 
 let chaosProvider = () => ({
   mode: 'live-sim',
@@ -116,21 +116,21 @@ function createSamplePhotoDataUrl(label, accentColor, width = 480, height = 320)
 function createSeedDb() {
   const now = Date.now();
   const minsAgo = (m) => new Date(now - m * 60000).toISOString();
-  const minsAhead = (m) => new Date(now + m * 60000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const minsAhead = (m) => new Date(now + m * 60000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
 
   return {
     trucks: [
       {
-        id: 'TRK-04',
-        driver: 'Priya Nair',
-        routeName: 'Red Rock Gorge → Tunnel Sector 4',
-        progress: 0.62,
+        id: 'TRK-02',
+        driver: 'Ananya Iyer',
+        routeName: 'Red Rock Gorge → Mesa Ridge Sector 4',
+        progress: 0.84,
         speedKmh: 58,
-        status: 'approaching-tunnel',
-        signalDbm: -88,
+        status: 'out-for-delivery',
+        signalDbm: -71,
         activeOrderId: 'SA-8401',
         etaMinutes: 6,
-        nextStop: 'Indiranagar Hub',
+        nextStop: 'Mesa Ridge Sector 4',
       },
       {
         id: 'TRK-01',
@@ -145,13 +145,13 @@ function createSeedDb() {
         nextStop: 'Red Rock Hub',
       },
       {
-        id: 'TRK-02',
-        driver: 'Ananya Iyer',
+        id: 'TRK-04',
+        driver: 'Priya Nair',
         routeName: 'Tunnel Sector 4 → Rim Overlook',
-        progress: 0.86,
+        progress: 0.62,
         speedKmh: 46,
-        status: 'out-for-delivery',
-        signalDbm: -71,
+        status: 'approaching-tunnel',
+        signalDbm: -88,
         activeOrderId: 'SA-8403',
         etaMinutes: 4,
         nextStop: 'RA Puram #74',
@@ -176,7 +176,7 @@ function createSeedDb() {
         destination: '42 Indiranagar 100ft Rd, Bengaluru',
         serviceTier: 'Priority Express',
         weightKg: 3.4,
-        assignedTruck: 'TRK-04',
+        assignedTruck: 'TRK-02',
         status: 'approaching-tunnel',
         eta: minsAhead(6),
         etaMinutes: 6,
@@ -186,7 +186,7 @@ function createSeedDb() {
         deliveredAt: null,
         milestones: [
           { title: 'Parcel manifested', place: 'Canyon North Hub', time: minsAgo(75), done: true },
-          { title: 'Loaded onto TRK-04', place: 'Red Rock Bay 2', time: minsAgo(48), done: true },
+          { title: 'Loaded onto TRK-02', place: 'Red Rock Bay 2', time: minsAgo(48), done: true },
           { title: 'Entering Tunnel Sector 4 buffer', place: 'Mile 12 Canyon Pass', time: minsAgo(2), done: true },
           { title: 'Out for doorstep delivery', place: 'Indiranagar, Bengaluru', time: 'Pending', done: false },
         ],
@@ -217,7 +217,7 @@ function createSeedDb() {
         destination: '74 Boat Club Rd, RA Puram, Chennai',
         serviceTier: 'Priority Express',
         weightKg: 5.1,
-        assignedTruck: 'TRK-02',
+        assignedTruck: 'TRK-04',
         status: 'out-for-delivery',
         eta: minsAhead(4),
         etaMinutes: 4,
@@ -256,7 +256,7 @@ function createSeedDb() {
         destination: '105 Park Street, Kolkata',
         serviceTier: 'Priority Express',
         weightKg: 2.2,
-        assignedTruck: 'TRK-02',
+        assignedTruck: 'TRK-04',
         status: 'delivered',
         eta: 'Delivered',
         etaMinutes: 0,

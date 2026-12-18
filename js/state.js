@@ -38,13 +38,22 @@ function loadSavedRole() {
   return ROLES.DISPATCHER;
 }
 
+const initialRouteFromHash = (() => {
+  try {
+    const raw = (window.location.hash || '').replace(/^#\/?/, '').split('?')[0].toLowerCase();
+    return ['home', 'track', 'orders', 'photos'].includes(raw) ? raw : 'home';
+  } catch {
+    return 'home';
+  }
+})();
+
 const initialState = {
   signal: SIGNAL_STATES.HEALTHY,
   mode: APP_MODES.WEBPULSE,
   preset: 'stable-5g',
-  route: 'home',
+  route: initialRouteFromHash,
   selectedOrderId: 'SA-8401',
-  selectedTruckId: 'TRK-04',
+  selectedTruckId: 'TRK-02',
   user: {
     role: loadSavedRole(),
     displayName: 'Judge Quick-Explore',
@@ -80,6 +89,9 @@ function applyDomBindings(prevSignal, nextState) {
   }
   if (root.dataset.role !== nextState.user.role) {
     root.dataset.role = nextState.user.role;
+  }
+  if (root.dataset.route !== nextState.route) {
+    root.dataset.route = nextState.route;
   }
 
   if (prevSignal !== nextState.signal) {

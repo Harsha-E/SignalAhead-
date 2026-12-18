@@ -605,14 +605,213 @@
 }
 
 /* ==========================================================================
-   Phase 2 — Track View (Paper-Cut SVG Canyon Map & Parcel Timeline)
+   Phase 2 — Ultra-Minimal Parcel Tracking View (#track)
    ========================================================================== */
+
+html[data-route="track"] {
+  background: #ffffff;
+}
+
+html[data-route="track"] body {
+  background: #ffffff;
+}
+
+html[data-route="track"] .site-header,
+html[data-route="track"] .site-footer {
+  display: none;
+}
+
+html[data-route="track"] .app-shell {
+  max-width: 1120px;
+  padding-top: clamp(2rem, 5vw, 4rem);
+  padding-bottom: clamp(2rem, 5vw, 4rem);
+}
+
+.track-minimal-shell {
+  display: grid;
+  gap: 2.25rem;
+}
+
+.waybill-bar--minimal {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.track-search-minimal {
+  width: 100%;
+  height: 48px;
+  padding: 0 1.25rem;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 500;
+  outline: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.track-search-minimal::placeholder {
+  color: #94a3b8;
+}
+
+.track-search-minimal:focus {
+  border-color: #1d63ed;
+  box-shadow: 0 0 0 3px rgba(29, 99, 237, 0.12);
+}
 
 .track-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: var(--space-5);
+  gap: 2rem;
   align-items: start;
+}
+
+.map-card--minimal,
+.parcel-card--minimal {
+  padding: 1.75rem;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  box-shadow: none;
+  display: grid;
+  gap: 1.75rem;
+}
+
+.map-card--minimal {
+  padding: 1rem;
+}
+
+.canyon-map-wrap--minimal {
+  border-radius: 12px;
+  border: 1px solid #f1f5f9;
+  background: #f8fafc;
+}
+
+.route-stop-pin--destination {
+  cursor: default;
+}
+
+.route-stop-pin--destination .route-stop-dot {
+  width: 10px;
+  height: 10px;
+  background: #0f172a;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+}
+
+.route-stop-pin--destination .route-stop-label {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.22rem 0.55rem;
+}
+
+.parcel-detail-body--minimal {
+  display: grid;
+  gap: 2rem;
+}
+
+.parcel-header--minimal {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.parcel-id--minimal {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #0f172a;
+}
+
+.eta-value--minimal {
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #1d63ed;
+}
+
+.destination-block {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.destination-block .meta-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.destination-value {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.45;
+}
+
+.milestone-list--stepper {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1.35rem;
+}
+
+.milestone-list--stepper::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 0.55rem;
+  bottom: 0.55rem;
+  width: 1px;
+  background: #e2e8f0;
+}
+
+.milestone-list--stepper .milestone-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  gap: 0.9rem;
+  align-items: center;
+}
+
+.milestone-list--stepper .milestone-dot {
+  margin-top: 0;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid #cbd5e1;
+  background: #ffffff;
+  z-index: 1;
+}
+
+.milestone-list--stepper .milestone-item.is-done .milestone-dot {
+  border-color: #1d63ed;
+  background: #1d63ed;
+}
+
+.milestone-list--stepper .milestone-title {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.milestone-list--stepper .milestone-item.is-done .milestone-title {
+  color: #0f172a;
+  font-weight: 600;
 }
 
 .map-card,
@@ -827,22 +1026,17 @@
   height: 26px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  background: var(--color-cobalt-soft);
-  transition: background-color var(--duration-base) var(--ease-out), transform var(--duration-fast) var(--ease-out);
-}
-
-.route-truck-marker.is-tunnel .route-truck-halo {
-  background: var(--signal-soft);
+  background: rgba(29, 99, 237, 0.18);
+  transition: transform var(--duration-fast) var(--ease-out);
 }
 
 .route-truck-marker.is-selected .route-truck-halo {
   width: 32px;
   height: 32px;
-  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.72);
+  box-shadow: 0 0 0 2px rgba(29, 99, 237, 0.28);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .route-truck-marker.is-tunnel .route-truck-halo,
   .route-truck-marker.is-selected .route-truck-halo {
     animation: truckHaloPulse 2.2s ease-out infinite;
   }
@@ -856,28 +1050,16 @@
 
 .route-truck-tag {
   position: relative;
-  padding: 0.14rem 0.42rem;
+  padding: 0.16rem 0.45rem;
   border-radius: var(--radius-pill);
-  background: var(--color-cobalt);
-  border: 1.5px solid var(--color-surface);
-  box-shadow: var(--shadow-pill);
-  color: var(--color-ink-inverse);
+  background: #1d63ed;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(29, 99, 237, 0.28);
+  color: #ffffff;
   font-family: var(--font-heading);
   font-size: 0.62rem;
   font-weight: 800;
   line-height: 1;
-}
-
-.route-truck-marker.is-tunnel .route-truck-tag {
-  background: var(--color-terracotta-dark);
-}
-
-.route-truck-marker.is-near-drop .route-truck-tag {
-  background: var(--color-teal-deep);
-}
-
-.route-truck-marker.is-selected .route-truck-tag {
-  border-color: var(--color-amber);
 }
 
 .route-point-dot {
@@ -885,23 +1067,15 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--color-cobalt);
-  border: 2.5px solid var(--color-surface);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
-  transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
+  background: #1d63ed;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(29, 99, 237, 0.35);
+  transition: transform var(--duration-fast) var(--ease-out);
 }
 
 .route-truck-marker:hover .route-point-dot,
 .route-truck-marker.is-selected .route-point-dot {
-  transform: scale(1.22);
-}
-
-.route-truck-marker.is-tunnel .route-point-dot {
-  background: var(--color-terracotta);
-}
-
-.route-truck-marker.is-near-drop .route-point-dot {
-  background: var(--color-teal);
+  transform: scale(1.18);
 }
 
 .fleet-mini-grid {
